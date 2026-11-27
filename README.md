@@ -1,28 +1,35 @@
-# FixIT | Computer Hardware Ordering System
+<div align="center">
+  <img src="src/main/resources/com/mycompany/fixit/images/fixit_logo_login.png" alt="FixIT logo" width="240">
 
-**A networked desktop application for computer hardware ordering and real-time inventory synchronization.**
+  <h1>FixIT</h1>
+  <p><strong>Computer Hardware Ordering System</strong></p>
+  <p>A networked desktop application for concurrent ordering and real-time inventory synchronization.</p>
 
-![Java](https://img.shields.io/badge/Java-25-orange) ![Swing](https://img.shields.io/badge/GUI-Swing-blue) ![TCP/IP](https://img.shields.io/badge/Networking-TCP%2FIP-green) ![Maven](https://img.shields.io/badge/Build-Maven-red)
+  <img src="https://img.shields.io/badge/Java-25-orange" alt="Java 25">
+  <img src="https://img.shields.io/badge/GUI-Swing-blue" alt="Java Swing">
+  <img src="https://img.shields.io/badge/Networking-TCP%2FIP-00796B" alt="TCP/IP">
+  <img src="https://img.shields.io/badge/Build-Maven-C71A36" alt="Maven">
+</div>
 
-## Project Overview
+## Overview
 
-FixIT is a university team project developed for IT328 at King Saud University. It explores how a centralized server can coordinate hardware orders and shared inventory while serving multiple desktop clients concurrently.
+FixIT is a collaborative academic project developed for IT328 at King Saud University. It demonstrates how multiple desktop clients can interact with a centralized server to browse computer hardware, manage orders and maintain a shared view of inventory.
 
-### Problem & Solution
+## Problem & Solution
 
-Independent clients need a consistent view of available stock when placing or cancelling orders. FixIT addresses this through a TCP client-server architecture, centralized inventory management, concurrent client handlers and stock update broadcasts.
+When several clients place or cancel orders concurrently, stock information must remain consistent. FixIT addresses this challenge using TCP socket communication, dedicated client-handler threads, centralized inventory operations and stock update broadcasts.
 
 ## Key Features
 
 | Feature | Description |
 | --- | --- |
-| Client-server communication | TCP sockets and line-based messages |
+| Client-server communication | TCP sockets and a line-based application protocol |
 | Concurrent connections | Separate handler threads for connected clients |
-| Product catalog | Computer parts, networking equipment and accessories |
+| Product catalog | Hardware and accessory browsing with product images |
 | Shopping cart | Product selection and order confirmation |
-| Inventory synchronization | Shared stock updates across connected clients |
+| Inventory synchronization | Stock updates distributed to connected clients |
 | Order management | Order history and cancellation with stock restoration |
-| Desktop interface | Java Swing graphical user interface |
+| Desktop experience | Java Swing graphical interfaces |
 
 ## System Architecture
 
@@ -30,46 +37,60 @@ Independent clients need a consistent view of available stock when placing or ca
 flowchart LR
     A[Desktop Client A] <-->|TCP| S[Java Server]
     B[Desktop Client B] <-->|TCP| S
-    S --> H[Concurrent Client Handlers]
+    S --> H[Client Handler Threads]
     H --> I[Shared Inventory]
-    H --> O[In-memory Orders]
+    H --> O[In-memory Order History]
 ```
 
-The server listens on port 2355. The application uses a line-based protocol with commands such as CONNECT, GET_STOCK, ORDER, CANCEL and GET_ORDERS.
+The server listens on TCP port 2355. The application uses a line-based protocol with commands such as CONNECT, GET_STOCK, ORDER, CANCEL and GET_ORDERS.
 
-## Technical Stack
+## Technology Stack
 
-- Java and object-oriented programming
-- Java Swing and NetBeans GUI forms
-- TCP/IP socket programming
-- Multithreading and synchronized inventory operations
-- Maven
+Java · Java Swing · TCP/IP · Socket Programming · Multithreading · OOP · Maven · NetBeans GUI Forms
 
-## Running Locally
+## Repository Structure
 
-The original project targets JDK 25. Open the Maven project in Apache NetBeans or build using Maven, with the original AbsoluteLayout dependency available under lib/.
+```text
+FixIT/
+├── src/main/java/com/mycompany/fixit/
+│   ├── Server.java
+│   ├── ClientHandler.java
+│   ├── Inventory.java
+│   ├── Item.java
+│   ├── Order.java
+│   ├── Cart.java
+│   └── Desktop frames and NetBeans forms
+├── src/main/resources/   # Application logos and product images
+├── lib/                  # Original AbsoluteLayout dependency
+├── images/               # Original image assets
+├── pom.xml
+├── .gitignore
+└── README.md
+```
 
-1. Start the server using `com.mycompany.fixit.Server`.
-2. Start the desktop client using `com.mycompany.fixit.ConnectFrame`.
-3. Connect to the local server at 127.0.0.1.
-4. Open additional clients to demonstrate shared inventory behavior.
+## Getting Started
 
-Full Maven build and GUI execution have not been independently verified.
+The original Maven configuration targets JDK 25. Install JDK 25 and Maven, or open the Maven project in Apache NetBeans. If the original AbsoluteLayout dependency cannot be resolved, configure the bundled JAR under `lib/` in your IDE.
+
+1. Run `com.mycompany.fixit.Server` first.
+2. Run `com.mycompany.fixit.ConnectFrame` to launch the desktop client.
+3. Connect to the local server at `127.0.0.1`.
+4. Launch additional clients to explore shared inventory updates.
+
+The source and resources are included. Full Maven build and GUI execution have not been independently verified.
 
 ## Project Team
 
-Developed collaboratively as an academic project at King Saud University.
+Developed collaboratively at **King Saud University** as part of **IT328**.
 
-- Dania Alduailij
-- Danah Al-wafi
-- Wafa Alobaidi
-- Layal Alkthiry
-- Zahra Alkubaish
+| Team Members |
+| --- |
+| Dania Alduailij |
+| Danah Al-wafi |
+| Wafa Alobaidi |
+| Layal Alkthiry |
+| Zahra Alkubaish |
 
 ## Academic Scope
 
-FixIT is an educational prototype rather than a production commerce platform. Data is held in memory, and the application does not implement production-grade authentication, encryption or persistence. No open-source license is asserted.
-
-## Repository Status
-
-Documentation is published. The complete original application source and assets are pending upload.
+FixIT is an educational prototype, not a production commerce platform. Inventory and orders are held in memory; the application does not provide production-grade authentication, encryption or persistence. Use it in a trusted demonstration environment. No open-source license is asserted for the team’s code or bundled assets.
