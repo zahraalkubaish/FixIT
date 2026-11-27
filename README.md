@@ -1,64 +1,64 @@
-# FixIT — Network-Based Computer Parts Ordering System
+# FixIT | Computer Hardware Ordering System
 
-![Java](https://img.shields.io/badge/Java-25-orange) ![Swing](https://img.shields.io/badge/GUI-Java%20Swing-blue) ![TCP](https://img.shields.io/badge/Networking-TCP%2FIP-green) ![Maven](https://img.shields.io/badge/Build-Maven-red)
+**A networked desktop application for computer hardware ordering and real-time inventory synchronization.**
 
-A multithreaded Java client-server desktop application for browsing computer hardware, managing shopping carts, placing and cancelling orders, and synchronizing inventory across connected clients in real time.
+![Java](https://img.shields.io/badge/Java-25-orange) ![Swing](https://img.shields.io/badge/GUI-Swing-blue) ![TCP/IP](https://img.shields.io/badge/Networking-TCP%2FIP-green) ![Maven](https://img.shields.io/badge/Build-Maven-red)
 
-## Overview
+## Project Overview
 
-FixIT is an academic team project developed for IT328 at King Saud University (2026). It demonstrates socket programming, concurrent client handling, object-oriented design and graphical user interface development through a computer hardware ordering system.
+FixIT is a university team project developed for IT328 at King Saud University. It explores how a centralized server can coordinate hardware orders and shared inventory while serving multiple desktop clients concurrently.
 
-## Features
+### Problem & Solution
 
-- Username-based connection and duplicate active username checks.
-- Product catalog with hardware images and stock information.
-- Shopping cart and order confirmation.
-- Server-side inventory checks and updates.
-- Order history and cancellation with stock restoration.
-- Stock updates broadcast to connected clients.
-- Java Swing desktop interface.
+Independent clients need a consistent view of available stock when placing or cancelling orders. FixIT addresses this through a TCP client-server architecture, centralized inventory management, concurrent client handlers and stock update broadcasts.
 
-## Architecture
+## Key Features
+
+| Feature | Description |
+| --- | --- |
+| Client-server communication | TCP sockets and line-based messages |
+| Concurrent connections | Separate handler threads for connected clients |
+| Product catalog | Computer parts, networking equipment and accessories |
+| Shopping cart | Product selection and order confirmation |
+| Inventory synchronization | Shared stock updates across connected clients |
+| Order management | Order history and cancellation with stock restoration |
+| Desktop interface | Java Swing graphical user interface |
+
+## System Architecture
 
 ```mermaid
 flowchart LR
-    A[Java Swing Client A] <-->|TCP| S[Multithreaded Server]
-    B[Java Swing Client B] <-->|TCP| S
-    S --> H[Client Handlers]
+    A[Desktop Client A] <-->|TCP| S[Java Server]
+    B[Desktop Client B] <-->|TCP| S
+    S --> H[Concurrent Client Handlers]
     H --> I[Shared Inventory]
-    H --> O[In-memory Order History]
+    H --> O[In-memory Orders]
 ```
 
-The server listens on TCP port `2355` and starts a handler thread for each accepted connection. Clients exchange UTF-8, line-based messages, including `CONNECT`, `GET_STOCK`, `ORDER`, `CANCEL`, and `GET_ORDERS`.
+The server listens on port 2355. The application uses a line-based protocol with commands such as CONNECT, GET_STOCK, ORDER, CANCEL and GET_ORDERS.
 
-## Technology Stack
+## Technical Stack
 
-Java 25 (original Maven configuration), Java Swing, TCP sockets, multithreading, Maven, NetBeans GUI forms, and object-oriented programming.
+- Java and object-oriented programming
+- Java Swing and NetBeans GUI forms
+- TCP/IP socket programming
+- Multithreading and synchronized inventory operations
+- Maven
 
-## Getting Started
+## Running Locally
 
-1. Install JDK 25 and Apache Maven, or open the Maven project in Apache NetBeans.
-2. Build from the project root with `mvn package`. The original project includes a local AbsoluteLayout JAR dependency under `lib/`.
-3. Run `com.mycompany.fixit.Server` first.
-4. Run `com.mycompany.fixit.ConnectFrame` to open the client interface. Start additional clients to explore multi-client behavior.
-5. The default server address is `127.0.0.1`. For a controlled LAN demonstration, adjust `SERVER_IP` in `ConnectFrame.java` to the server address.
+The original project targets JDK 25. Open the Maven project in Apache NetBeans or build using Maven, with the original AbsoluteLayout dependency available under lib/.
 
-The original Maven dependency configuration is retained. If dependency resolution fails, configure the bundled AbsoluteLayout JAR in your IDE. Build instructions have not been verified with JDK 25 and Maven in the preparation environment.
+1. Start the server using `com.mycompany.fixit.Server`.
+2. Start the desktop client using `com.mycompany.fixit.ConnectFrame`.
+3. Connect to the local server at 127.0.0.1.
+4. Open additional clients to demonstrate shared inventory behavior.
 
-## Repository Structure (planned)
-
-```text
-FixIT/
-├── src/main/java/com/mycompany/fixit/  # Java classes and GUI forms
-├── src/main/resources/                # GUI and product images
-├── lib/                               # Original AbsoluteLayout dependency
-├── images/                            # Original image assets
-├── pom.xml                            # Maven configuration
-├── .gitignore
-└── README.md
-```
+Full Maven build and GUI execution have not been independently verified.
 
 ## Project Team
+
+Developed collaboratively as an academic project at King Saud University.
 
 - Dania Alduailij
 - Danah Al-wafi
@@ -68,8 +68,8 @@ FixIT/
 
 ## Academic Scope
 
-This is an educational prototype, not a production e-commerce service. Inventory and order history are held in memory; the protocol does not provide production-grade authentication, authorization, encryption, or persistence. Run only in a trusted demonstration environment.
+FixIT is an educational prototype rather than a production commerce platform. Data is held in memory, and the application does not implement production-grade authentication, encryption or persistence. No open-source license is asserted.
 
-No open-source license is asserted for the team's code or bundled assets. Confirm team and third-party asset permissions before public redistribution.
+## Repository Status
 
-**Repository status:** Source files and assets are pending upload.
+Documentation is published. The complete original application source and assets are pending upload.
