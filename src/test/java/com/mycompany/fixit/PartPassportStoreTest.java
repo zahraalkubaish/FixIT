@@ -123,4 +123,5 @@ class PartPassportStoreTest {
         assertEquals(1, store.repairsForTickets(java.util.Set.of("OWNED-TICKET")).size());
         assertTrue(store.repairsForTickets(java.util.Set.of("OTHER-TICKET")).isEmpty());
     }
-\n}
+
+}
