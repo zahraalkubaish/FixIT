@@ -8,9 +8,7 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.awt.image.BufferedImage;
 import java.io.PrintWriter;
-import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -31,14 +29,12 @@ import javax.swing.border.EmptyBorder;
 /** Client UI for batch management, testing, repair linking, and QR passport access. */
 public final class PartPassportFrame extends JFrame {
     private static final java.awt.Color NAVY = new java.awt.Color(36, 52, 71);
-    private static final java.awt.Color GOLD = new java.awt.Color(245, 166, 35);
     private final PrintWriter out;
     private final String defaultHost;
     private final int passportPort;
     private final JTextField hostField;
     private final DefaultListModel<BatchRow> model = new DefaultListModel<>();
     private final JList<BatchRow> batchList = new JList<>(model);
-    private final List<BatchRow> batches = new ArrayList<>();
 
     public PartPassportFrame(PrintWriter out, String host, int port) {
         super("FixIT | Part Passport");
@@ -83,7 +79,7 @@ public final class PartPassportFrame extends JFrame {
         batchList.setBorder(new EmptyBorder(8, 8, 8, 8));
         root.add(new JScrollPane(batchList), BorderLayout.CENTER);
 
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JPanel actions = new JPanel(new GridLayout(2, 4, 8, 8));
         actions.setOpaque(false);
         JButton refresh = button("Refresh");
         refresh.addActionListener(e -> requestBatches());
@@ -278,7 +274,7 @@ public final class PartPassportFrame extends JFrame {
     private void processServerMessage(String line) {
         if (line.startsWith("PART_BATCHES:")) {
             String body = line.substring("PART_BATCHES:".length());
-            batches.clear(); model.clear();
+            model.clear();
             for (String record : body.split(";")) {
                 if (record.isBlank()) continue;
                 String[] f = record.split("~", -1);
@@ -286,7 +282,7 @@ public final class PartPassportFrame extends JFrame {
                 try {
                     BatchRow row = new BatchRow(Protocol.dec(f[0]), Protocol.dec(f[1]), Protocol.dec(f[2]),
                             Protocol.dec(f[3]), f[4], f[5], Integer.parseInt(f[6]), Protocol.dec(f[7]), Boolean.parseBoolean(f[8]));
-                    batches.add(row); model.addElement(row);
+                    model.addElement(row);
                 } catch (RuntimeException ignored) { }
             }
         } else if (line.startsWith("PART_REPAIR_HISTORY:")) {
