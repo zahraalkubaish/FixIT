@@ -25,7 +25,10 @@ public final class RepairTicketStore {
     public synchronized RepairTicket create(String username, String device, String issue, String priority) {
         RepairTicket ticket = new RepairTicket(username, device, issue, priority);
         tickets.add(ticket);
-        persist();
+        if (!persist()) {
+            tickets.remove(ticket);
+            throw new IllegalStateException("Repair request could not be saved.");
+        }
         return ticket;
     }
 
@@ -60,7 +63,7 @@ public final class RepairTicketStore {
         }
     }
 
-    private void persist() {
+    private boolean persist() {
         try {
             if (path.getParent() != null) Files.createDirectories(path.getParent());
             Path temp = path.resolveSibling(path.getFileName() + ".tmp");
@@ -82,8 +85,10 @@ public final class RepairTicketStore {
             } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
                 Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
             }
+            return true;
         } catch (IOException ex) {
             System.err.println("[RepairTicketStore] Could not persist tickets: " + ex.getMessage());
+            return false;
         }
     }
 }
