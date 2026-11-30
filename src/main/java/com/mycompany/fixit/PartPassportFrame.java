@@ -67,6 +67,9 @@ public final class PartPassportFrame extends JFrame {
         heading.setOpaque(false);
         heading.add(title);
         heading.add(subtitle);
+        JLabel demoNote = new JLabel("Academic demo controls • batch changes are recorded in the audit log");
+        demoNote.setForeground(new java.awt.Color(150, 95, 25));
+        heading.add(demoNote);
         JPanel host = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         host.setOpaque(false);
         host.add(new JLabel("Server LAN address for QR:"));
@@ -203,17 +206,16 @@ public final class PartPassportFrame extends JFrame {
                 String[] f = record.split("~", -1);
                 if (f.length != 8) continue;
                 try {
-                    summary.append("Repair record ").append(Protocol.dec(f[0])).append("\\n")
-                            .append("Ticket: ").append(Protocol.dec(f[1])).append("\\n")
-                            .append("Part: ").append(Protocol.dec(f[3])).append(" (").append(Protocol.dec(f[2])).append(")\\n")
-                            .append("Installed: ").append(Protocol.dec(f[4])).append("\\n")
-                            .append("Post-install test: ").append(f[5]).append("\\n")
-                            .append("Warranty ends: ").append(Protocol.dec(f[6])).append("\\n")
-                            .append("Notes: ").append(Protocol.dec(f[7])).append("\\n\\n");
+                    summary.append("Repair record ").append(Protocol.dec(f[0])).append("\n")
+                            .append("Ticket: ").append(Protocol.dec(f[1])).append("\n")
+                            .append("Part: ").append(Protocol.dec(f[3])).append(" (").append(Protocol.dec(f[2])).append(")\n")
+                            .append("Installed: ").append(Protocol.dec(f[4])).append("\n")
+                            .append("Post-install test: ").append(f[5]).append("\n")
+                            .append("Warranty ends: ").append(Protocol.dec(f[6])).append("\n")
+                            .append("Notes: ").append(Protocol.dec(f[7])).append("\n\n");
                 } catch (RuntimeException ignored) { }
             }
         }
-        JTextField unused = null;
         javax.swing.JTextArea area = new javax.swing.JTextArea(summary.toString(), 14, 48);
         area.setEditable(false);
         area.setLineWrap(true);
