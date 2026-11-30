@@ -46,6 +46,16 @@ public class Server {
             }
         }, "fixit-server-shutdown"));
 
+        PartPassportHttpServer passportHttp = null;
+        try {
+            int passportPort = Integer.getInteger("fixit.passport.port", 2356);
+            passportHttp = new PartPassportHttpServer(ClientHandler.partPassportStore(), passportPort);
+            passportHttp.start();
+            System.out.println("FixIT Part Passport HTTP viewer listening on port " + passportPort);
+        } catch (IOException ex) {
+            System.err.println("Part Passport HTTP viewer could not start: " + ex.getMessage());
+        }
+
         try (ServerSocket server = new ServerSocket()) {
             server.setReuseAddress(true);
             server.bind(new InetSocketAddress(PORT));
@@ -78,6 +88,7 @@ public class Server {
         } catch (IOException e) {
             System.err.println("FixIT server stopped: " + e.getMessage());
         } finally {
+            if (passportHttp != null) passportHttp.stop();
             clientPool.shutdown();
         }
     }
