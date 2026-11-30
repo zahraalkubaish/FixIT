@@ -137,4 +137,15 @@ class PartPassportStoreTest {
                 store.linkRepair("TK-DUP", batch.batchId(), "demo-tech", PartTest.Status.PASS, "", "demo-tech"));
     }
 
+
+    @Test
+    void quarantineStatePersistsAfterRestart() {
+        PartPassportStore store = new PartPassportStore(temp);
+        PartBatch batch = store.createBatch("BAT-PERSIST-BLOCK", "Laptop Battery", "",
+                PartBatch.SourceType.AFTERMARKET, PartBatch.QualityTier.STANDARD, "", 30, "tester");
+        store.blockBatch(batch.batchId(), "Recall notice", "tester");
+        PartPassportStore reloaded = new PartPassportStore(temp);
+        assertTrue(reloaded.batch(batch.batchId()).orElseThrow().blocked());
+    }
+
 }
