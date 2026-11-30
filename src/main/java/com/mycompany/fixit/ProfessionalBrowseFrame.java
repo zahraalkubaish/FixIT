@@ -10,6 +10,7 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
+import javax.swing.Scrollable;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -42,7 +43,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
     private CartFrame cartFrame;
     private OrderHistoryFrame orderHistoryFrame;
     private PartPassportFrame partPassportFrame;
-    private final JPanel productGrid = new JPanel(new GridLayout(0, 3, 18, 18));
+    private final JPanel productGrid = new ResponsiveProductGrid();
     private final JTextField searchField = new JTextField();
     private final JLabel resultCount = new JLabel();
     private final CartCountBadge cartCount = new CartCountBadge();
@@ -355,12 +356,16 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         productScroll.setBorder(BorderFactory.createEmptyBorder());
         productScroll.setOpaque(false);
         productScroll.getViewport().setOpaque(false);
+        productScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        productScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         productScroll.getVerticalScrollBar().setUnitIncrement(22);
         productScroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
         productScroll.getViewport().addComponentListener(new ComponentAdapter() {
             @Override public void componentResized(ComponentEvent event) {
                 int width = productScroll.getViewport().getWidth();
-                int columns = width >= 980 ? 3 : width >= 560 ? 2 : 1;
+                // Keep three useful product cards on normal desktop widths,
+                // then gracefully reduce columns as the available area narrows.
+                int columns = width >= 760 ? 3 : width >= 500 ? 2 : 1;
                 GridLayout layout = (GridLayout) productGrid.getLayout();
                 if (layout.getColumns() != columns) {
                     layout.setColumns(columns);
@@ -483,9 +488,9 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         JPanel artwork = new JPanel(new GridBagLayout());
         artwork.setOpaque(true);
         artwork.setBackground(new Color(247, 248, 249));
-        artwork.setPreferredSize(new Dimension(250, 158));
-        artwork.setMaximumSize(new Dimension(Integer.MAX_VALUE, 158));
-        artwork.setMinimumSize(new Dimension(180, 158));
+        artwork.setPreferredSize(new Dimension(200, 132));
+        artwork.setMaximumSize(new Dimension(Integer.MAX_VALUE, 132));
+        artwork.setMinimumSize(new Dimension(0, 118));
         JLabel image = new JLabel();
         image.setHorizontalAlignment(SwingConstants.CENTER);
         java.net.URL imageUrl = getClass().getResource(
@@ -493,7 +498,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         if (imageUrl != null) {
             ImageIcon source = new ImageIcon(imageUrl);
             Image original = source.getImage();
-            double fit = Math.min(154.0 / original.getWidth(null), 132.0 / original.getHeight(null));
+            double fit = Math.min(136.0 / original.getWidth(null), 112.0 / original.getHeight(null));
             int imageWidth = Math.max(1, (int) Math.round(original.getWidth(null) * fit));
             int imageHeight = Math.max(1, (int) Math.round(original.getHeight(null) * fit));
             Image scaled = original.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
@@ -504,7 +509,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         }
         artwork.add(image);
 
-        JLabel name = new JLabel("<html><div style='width:250px'>" + escapeHtml(item.getName()) + "</div></html>");
+        JLabel name = new JLabel("<html><div style='width:190px'>" + escapeHtml(item.getName()) + "</div></html>");
         name.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
         name.setForeground(TEXT);
         name.setFont(new Font("SansSerif", Font.BOLD, 14));
@@ -858,6 +863,36 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
             connectionStatus.setForeground(new Color(255, 160, 150));
             showToast("Server connection lost. Please reconnect.");
         });
+    }
+
+    /**
+     * Makes the product grid follow the viewport width instead of its children,
+     * preventing horizontal scrolling while allowing the column count to adapt.
+     */
+    private static final class ResponsiveProductGrid extends JPanel implements Scrollable {
+        ResponsiveProductGrid() {
+            super(new GridLayout(0, 3, 18, 18));
+        }
+
+        @Override public Dimension getPreferredScrollableViewportSize() {
+            return new Dimension(720, 480);
+        }
+
+        @Override public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 22;
+        }
+
+        @Override public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return Math.max(visibleRect.height - 22, 22);
+        }
+
+        @Override public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 
     /** Circular quantity badge paired with a clear basket icon. */
