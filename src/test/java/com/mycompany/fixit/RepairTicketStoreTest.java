@@ -34,6 +34,6 @@ class RepairTicketStoreTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new RepairTicket("user", "x".repeat(101), "issue", "Standard"));
         assertThrows(IllegalArgumentException.class,
-                () -> new RepairTicket("user", "laptop", "issue\\nmalicious", "Standard"));
+                () -> new RepairTicket("user", "laptop", "issue\nmalicious", "Standard"));
     }
 }
