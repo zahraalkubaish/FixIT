@@ -48,9 +48,9 @@ public final class RepairTicketStore {
                     String[] p = line.split("\\t", -1);
                     if (p.length != 7) continue;
                     tickets.add(new RepairTicket(
-                            Protocol.dec(p[0]), Protocol.dec(p[1]), Protocol.dec(p[2]),
-                            Protocol.dec(p[3]), RepairTicket.Status.valueOf(p[4]),
-                            Instant.parse(p[5]), p[6]));
+                            Protocol.dec(p[1]), Protocol.dec(p[0]), Protocol.dec(p[2]),
+                            Protocol.dec(p[3]), Protocol.dec(p[6]),
+                            RepairTicket.Status.valueOf(p[4]), Instant.parse(p[5])));
                 } catch (RuntimeException malformed) {
                     System.err.println("[RepairTicketStore] Skipping malformed ticket record.");
                 }
