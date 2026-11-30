@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** Synchronized, TSV-backed store for Part Passport MVP records. */
 public final class PartPassportStore {
@@ -64,21 +65,64 @@ public final class PartPassportStore {
         if (batch == null) throw new IllegalArgumentException("Batch not found.");
         if (batch.blocked() && test.status() == PartTest.Status.PASS)
             throw new IllegalArgumentException("A blocked batch cannot be marked as passed.");
+        if (tests.stream().anyMatch(existing -> existing.batchId().equals(test.batchId())
+                && existing.testType().equalsIgnoreCase(test.testType())))
+            throw new IllegalArgumentException("This test type is already recorded for the batch.");
         tests.add(test);
         audit(test.batchId(), "TEST_" + test.status(), "", test.testType(), actor);
-        persistAll();
+        try {
+            persistAll();
+        } catch (RuntimeException ex) {
+            tests.remove(test);
+            audit.remove(audit.size() - 1);
+            throw ex;
+        }
+    }
+
+    public synchronized PartBatch blockBatch(String batchId, String reason, String actor) {
+        PartBatch current = batches.get(batchId);
+        if (current == null) throw new IllegalArgumentException("Batch not found.");
+        if (current.blocked()) return current;
+        PartBatch blocked = current.withBlocked(true);
+        batches.put(batchId, blocked);
+        audit(batchId, "BATCH_BLOCKED", "", reason == null ? "" : reason, actor);
+        try {
+            persistAll();
+        } catch (RuntimeException ex) {
+            batches.put(batchId, current);
+            audit.remove(audit.size() - 1);
+            throw ex;
+        }
+        return blocked;
+    }
+
+    public synchronized List<PartRepairRecord> repairsForTickets(Set<String> ticketIds) {
+        if (ticketIds == null || ticketIds.isEmpty()) return List.of();
+        return repairs.stream().filter(r -> ticketIds.contains(r.ticketId()))
+                .sorted(Comparator.comparing(PartRepairRecord::installedAt).reversed()).toList();
     }
     public synchronized PartRepairRecord linkRepair(String ticketId, String batchId, String technician,
             PartTest.Status postStatus, String notes, String actor) {
         PartBatch batch = batches.get(batchId);
         if (batch == null) throw new IllegalArgumentException("Batch not found.");
         if (batch.blocked()) throw new IllegalArgumentException("Blocked batch cannot be installed.");
-        if (tests.stream().anyMatch(t -> t.batchId().equals(batchId) && t.status() == PartTest.Status.FAIL))
+        List<PartTest> batchTests = testsFor(batchId);
+        if (batchTests.isEmpty() || batchTests.stream().noneMatch(t -> t.status() == PartTest.Status.PASS))
+            throw new IllegalArgumentException("Record at least one passed test before installation.");
+        if (batchTests.stream().anyMatch(t -> t.status() == PartTest.Status.FAIL))
             throw new IllegalArgumentException("Batch has a failed test and cannot be installed.");
+        if (repairs.stream().anyMatch(r -> r.ticketId().equals(ticketId) && r.batchId().equals(batchId)))
+            throw new IllegalArgumentException("This batch is already linked to that repair ticket.");
         PartRepairRecord record = PartRepairRecord.create(ticketId, batch, technician, postStatus, notes);
         repairs.add(record);
         audit(batchId, "REPAIR_LINKED", "", ticketId, actor);
-        persistAll();
+        try {
+            persistAll();
+        } catch (RuntimeException ex) {
+            repairs.remove(record);
+            audit.remove(audit.size() - 1);
+            throw ex;
+        }
         return record;
     }
     public synchronized Optional<PublicPassport> publicPassport(String code) {
