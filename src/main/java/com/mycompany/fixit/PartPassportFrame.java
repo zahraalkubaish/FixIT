@@ -92,7 +92,12 @@ public final class PartPassportFrame extends JFrame {
         passport.addActionListener(e -> requestPassport());
         JButton repair = button("Link to repair");
         repair.addActionListener(e -> linkRepair());
-        actions.add(refresh); actions.add(create); actions.add(test); actions.add(passport); actions.add(repair);
+        JButton block = button("Block batch");
+        block.addActionListener(e -> blockBatch());
+        JButton history = button("My repair history");
+        history.addActionListener(e -> send("PART_REPAIR_HISTORY"));
+        actions.add(refresh); actions.add(create); actions.add(test); actions.add(passport);
+        actions.add(repair); actions.add(block); actions.add(history);
         root.add(actions, BorderLayout.SOUTH);
         setContentPane(root);
     }
@@ -172,6 +177,50 @@ public final class PartPassportFrame extends JFrame {
         send("PART_REPAIR_LINK:" + join(ticket.getText(), row.id, status.getSelectedItem().toString(), notes.getText()));
     }
 
+    private void blockBatch() {
+        BatchRow row = selected();
+        if (row == null) return;
+        if (row.blocked) {
+            JOptionPane.showMessageDialog(this, "This batch is already blocked.");
+            return;
+        }
+        JTextField reason = new JTextField();
+        JPanel form = form(new String[]{"Reason for blocking / quarantine"}, new java.awt.Component[]{reason});
+        if (JOptionPane.showConfirmDialog(this, form, "Block batch",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) return;
+        if (reason.getText().isBlank()) {
+            JOptionPane.showMessageDialog(this, "Enter a reason so the audit trail explains why this batch was blocked.");
+            return;
+        }
+        send("PART_BATCH_BLOCK:" + join(row.id, reason.getText()));
+    }
+
+    private void showRepairHistory(String body) {
+        StringBuilder summary = new StringBuilder();
+        if (body == null || body.isBlank()) summary.append("No linked repair records were found for your repair requests.");
+        else {
+            for (String record : body.split(";")) {
+                String[] f = record.split("~", -1);
+                if (f.length != 8) continue;
+                try {
+                    summary.append("Repair record ").append(Protocol.dec(f[0])).append("\\n")
+                            .append("Ticket: ").append(Protocol.dec(f[1])).append("\\n")
+                            .append("Part: ").append(Protocol.dec(f[3])).append(" (").append(Protocol.dec(f[2])).append(")\\n")
+                            .append("Installed: ").append(Protocol.dec(f[4])).append("\\n")
+                            .append("Post-install test: ").append(f[5]).append("\\n")
+                            .append("Warranty ends: ").append(Protocol.dec(f[6])).append("\\n")
+                            .append("Notes: ").append(Protocol.dec(f[7])).append("\\n\\n");
+                } catch (RuntimeException ignored) { }
+            }
+        }
+        JTextField unused = null;
+        javax.swing.JTextArea area = new javax.swing.JTextArea(summary.toString(), 14, 48);
+        area.setEditable(false);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        JOptionPane.showMessageDialog(this, new JScrollPane(area), "My repair history", JOptionPane.INFORMATION_MESSAGE);
+    }
+
     private JPanel form(String[] labels, java.awt.Component[] fields) {
         JPanel panel = new JPanel(new GridLayout(labels.length, 2, 8, 8));
         for (int i = 0; i < labels.length; i++) {
@@ -206,9 +255,12 @@ public final class PartPassportFrame extends JFrame {
                     batches.add(row); model.addElement(row);
                 } catch (RuntimeException ignored) { }
             }
+        } else if (line.startsWith("PART_REPAIR_HISTORY:")) {
+            showRepairHistory(line.substring("PART_REPAIR_HISTORY:".length()));
         } else if (line.startsWith("PART_PASSPORT_CODE:")) {
             showQr(Protocol.dec(line.substring("PART_PASSPORT_CODE:".length())));
         } else if (line.startsWith("PART_OK:")) {
+            requestBatches();
             JOptionPane.showMessageDialog(this, line.substring("PART_OK:".length()).replace(':', ' '),
                     "Part Passport", JOptionPane.INFORMATION_MESSAGE);
         } else if (line.startsWith("PART_FAIL:")) {
@@ -245,7 +297,8 @@ public final class PartPassportFrame extends JFrame {
                             String quality, int warrantyDays, String publicCode, boolean blocked) {
         @Override public String toString() {
             return code + "  •  " + product + "  |  " + source + " / " + quality
-                    + "  |  " + warrantyDays + " days warranty";
+                    + "  |  " + warrantyDays + " days warranty"
+                    + (blocked ? "  |  BLOCKED" : "");
         }
     }
 }
