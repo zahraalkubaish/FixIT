@@ -8,18 +8,27 @@ import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
+/**
+ * Handles one client connection. The connection's registered username is the
+ * identity used for every order operation; client-supplied ownership fields
+ * are checked for compatibility but are never trusted as authority.
+ */
 public class ClientHandler implements Runnable {
     private final Socket clientSocket;
     private final List<ClientHandler> clientsList;
     private final Inventory inventory;
-    private static final Map<String, List<Order>> ordersByUser = new ConcurrentHashMap<>();
-    public volatile PrintWriter out;   // volatile: written by this thread, read by other threads
+    private static final Map<String, CopyOnWriteArrayList<Order>> ordersByUser =
+            new ConcurrentHashMap<>();
+
+    public volatile PrintWriter out;
     private BufferedReader in;
-    private volatile String username;  // null until the client registers successfully
+    private volatile String username;
 
     public ClientHandler(Socket socket, List<ClientHandler> clientsList, Inventory inventory) {
         this.clientSocket = socket;
@@ -34,212 +43,278 @@ public class ClientHandler implements Runnable {
     @Override
     public void run() {
         try {
-            // UTF-8 streams so Arabic text works correctly
-            in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream(), StandardCharsets.UTF_8));
-            out = new PrintWriter(new OutputStreamWriter(clientSocket.getOutputStream(), StandardCharsets.UTF_8), true);
+            in = new BufferedReader(new InputStreamReader(
+                    clientSocket.getInputStream(), StandardCharsets.UTF_8));
+            out = new PrintWriter(new OutputStreamWriter(
+                    clientSocket.getOutputStream(), StandardCharsets.UTF_8), true);
 
             String request;
             while ((request = in.readLine()) != null) {
-                System.out.println("Received from client: " + request);
+                if (request.length() > 16_384) {
+                    send("STATUS:REQUEST_TOO_LARGE");
+                    break;
+                }
 
                 if (request.startsWith("CONNECT:")) {
-                    handleConnect(request.substring(8).trim());
+                    handleConnect(request.substring("CONNECT:".length()).trim());
                 } else if (username == null) {
-                    // Ignore any request from a client that has not registered yet
-                    out.println("STATUS:NOT_CONNECTED");
+                    send("STATUS:NOT_CONNECTED");
                 } else if (request.equals("GET_STOCK")) {
-                    // Client asks for the current stock (e.g., to refresh the screen)
-                    out.println(inventory.toProtocolString());
+                    send(inventory.toProtocolString());
                 } else if (request.startsWith("ORDER:")) {
-                    //  Function 4 (confirm order) + Function 5 (update stock)
-                    handleOrder(request.substring(6).trim());
+                    handleOrder(request.substring("ORDER:".length()).trim());
                 } else if (request.startsWith("CANCEL:")) {
-                    //  Functions 6, 7, 8 (cancel + confirm + update)
-                    handleCancel(request.substring(7).trim());
+                    handleCancel(request.substring("CANCEL:".length()).trim());
                 } else if (request.equals("GET_ORDERS")) {
-                    //  client asks for its own order history
                     sendOrderHistory();
                 } else {
-                    
-                    System.out.println("Unknown command from " + username + ": " + request);
+                    send("STATUS:UNKNOWN_COMMAND");
                 }
             }
         } catch (IOException e) {
-            System.err.println("Connection error with client: " + e.getMessage());
+            System.err.println("Client connection ended: " + e.getMessage());
         } finally {
             cleanup();
         }
     }
 
-    // Register the username if valid and not already used
     private void handleConnect(String name) {
-        // synchronized so two clients can't take the same name at the same moment
+        if (username != null) {
+            send("STATUS:ALREADY_CONNECTED");
+            return;
+        }
+        if (name.isEmpty() || name.length() > 40
+                || name.contains(":") || name.contains("|") || name.contains(";")
+                || name.chars().anyMatch(Character::isISOControl)) {
+            send("STATUS:CONNECT_FAILED");
+            return;
+        }
+
         synchronized (clientsList) {
-            if (name.isEmpty() || isNameTaken(name)) {
-                out.println("STATUS:CONNECT_FAILED");
-                System.out.println("Registration rejected for name: '" + name + "'");
-            } else {
-                this.username = name;
-                out.println("STATUS:CONNECTED_SUCCESS");
-                // Send the full stock right after connecting so the client can show categories/items
-                out.println(inventory.toProtocolString());
-                System.out.println("User registered successfully: " + username);
+            if (isNameTaken(name)) {
+                send("STATUS:CONNECT_FAILED");
+                return;
             }
+            username = name;
+            send("STATUS:CONNECTED_SUCCESS");
+            send(inventory.toProtocolString());
         }
     }
 
     private boolean isNameTaken(String name) {
-        for (ClientHandler c : clientsList) {
-            if (c != this && name.equalsIgnoreCase(c.username)) {
+        for (ClientHandler client : clientsList) {
+            String registeredName = client.username;
+            if (client != this && registeredName != null
+                    && name.equalsIgnoreCase(registeredName)) {
                 return true;
             }
         }
         return false;
     }
-      private void handleOrder(String body) {
-        int bar = body.indexOf('|');
-        if (bar < 0) { send("ORDER_FAIL:bad request"); return; }
-        String orderingUser = body.substring(0, bar);
-        String cartBody = body.substring(bar + 1);
 
-        // Parse the requested lines.
-        List<Order.Line> requested = new ArrayList<>();
-        try {
-            for (String part : cartBody.split(";")) {
-                if (part.trim().isEmpty()) continue;
-                String[] p = part.split("\\|");          // Cart.toProtocol uses "name|qty"
-                String name = p[0];
-                int qty = Integer.parseInt(p[1]);
-                Item item = inventory.findItem(name);
-                if (item == null) { send("ORDER_FAIL:unknown item " + name); return; }
-                requested.add(new Order.Line(name, qty, item.getPrice()));
-            }
-        } catch (Exception e) {
-            send("ORDER_FAIL:bad request format");
+    /**
+     * Backward-compatible wire format: ORDER:<username>|<name>|<qty>;...
+     * The supplied username must match this connection's registered identity.
+     */
+    private void handleOrder(String body) {
+        int separator = body.indexOf('|');
+        if (separator < 0) {
+            send("ORDER_FAIL:bad request");
             return;
         }
-        if (requested.isEmpty()) { send("ORDER_FAIL:empty cart"); return; }
 
-        // Check stock for all items under one lock, so two clients can't take the last item
+        String claimedUser = body.substring(0, separator).trim();
+        if (!username.equals(claimedUser)) {
+            send("ORDER_FAIL:order owner does not match this connection");
+            return;
+        }
+
+        String cartBody = body.substring(separator + 1);
+        Map<String, Integer> quantities = new LinkedHashMap<>();
+        try {
+            for (String part : cartBody.split(";")) {
+                if (part.trim().isEmpty()) {
+                    continue;
+                }
+                String[] fields = part.split("\\|", -1);
+                if (fields.length != 2) {
+                    throw new IllegalArgumentException("invalid cart line");
+                }
+                String itemName = fields[0].trim();
+                int quantity = Integer.parseInt(fields[1].trim());
+                if (itemName.isEmpty() || quantity <= 0 || quantity > 1000) {
+                    throw new IllegalArgumentException("invalid item quantity");
+                }
+                int combined = Math.addExact(quantities.getOrDefault(itemName, 0), quantity);
+                if (combined > 1000) {
+                    throw new IllegalArgumentException("quantity limit exceeded");
+                }
+                quantities.put(itemName, combined);
+            }
+        } catch (RuntimeException ex) {
+            send("ORDER_FAIL:invalid cart format or quantity");
+            return;
+        }
+
+        if (quantities.isEmpty()) {
+            send("ORDER_FAIL:empty cart");
+            return;
+        }
+
+        List<Order.Line> requested = new ArrayList<>();
         synchronized (inventory) {
-            // Step 1 — verify every line has enough stock.
-            for (Order.Line l : requested) {
-                Item item = inventory.findItem(l.getName());
-                if (item == null || item.getQuantity() < l.getQty()) {
-                    send("ORDER_FAIL:not enough stock for " + l.getName());
+            // Validate the complete, de-duplicated order before changing any stock.
+            for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
+                Item item = inventory.findItem(entry.getKey());
+                if (item == null) {
+                    send("ORDER_FAIL:unknown item " + entry.getKey());
+                    return;
+                }
+                if (item.getQuantity() < entry.getValue()) {
+                    send("ORDER_FAIL:not enough stock for " + entry.getKey());
+                    return;
+                }
+                requested.add(new Order.Line(item.getName(), entry.getValue(), item.getPrice()));
+            }
+
+            // All lines have passed validation while the inventory lock is held.
+            for (Order.Line line : requested) {
+                boolean reduced = inventory.reduceStock(line.getName(), line.getQty());
+                if (!reduced) {
+                    // Defensive guard; this should be unreachable under the inventory lock.
+                    for (Order.Line rollback : requested) {
+                        if (rollback == line) {
+                            break;
+                        }
+                        inventory.restoreStock(rollback.getName(), rollback.getQty());
+                    }
+                    send("ORDER_FAIL:inventory changed; please retry");
                     return;
                 }
             }
-            // Step 2 — all OK: reduce stock.
-            for (Order.Line l : requested) {
-                inventory.findItem(l.getName()).reduce(l.getQty());
-            }
         }
 
-        // Step 3 — create the order and store it server-side.
-        Order order = new Order(orderingUser, requested);
-        ordersByUser.computeIfAbsent(orderingUser, k -> new ArrayList<>()).add(order);
+        Order order = new Order(username, requested);
+        ordersByUser.computeIfAbsent(username, key -> new CopyOnWriteArrayList<>()).add(order);
 
-        // Step 4 — reply to the ordering user.
         send("ORDER_OK:" + order.getOrderId());
-
-        // Step 5 — Function 5: broadcast the new stock to ALL clients (including this one).
-        
         broadcastStock();
-
-        // Step 6 — push the refreshed order history to the ordering user.
         sendOrderHistory();
     }
 
-    //  Functions 6, 7, 8
-    //
-    // Wire format expected from the client:
-    //   CANCEL:<username>|<orderId>
-    //
-    // Replies:
-    //   CANCEL_OK:<orderId>
-    //   CANCEL_FAIL:<reason>
+    /**
+     * Backward-compatible wire format: CANCEL:<username>|<orderId>.
+     * Authorization is based on the registered connection, not the request.
+     */
     private void handleCancel(String body) {
-        int bar = body.indexOf('|');
-        if (bar < 0) { send("CANCEL_FAIL:bad request"); return; }
-        String cancellingUser = body.substring(0, bar);
-        String orderId = body.substring(bar + 1);
-
-        List<Order> userOrders = ordersByUser.get(cancellingUser);
-        if (userOrders == null) { send("CANCEL_FAIL:no orders"); return; }
-
-        Order target = null;
-        for (Order o : userOrders) {
-            if (o.getOrderId().equals(orderId)) { target = o; break; }
-        }
-        if (target == null) { send("CANCEL_FAIL:order not found"); return; }
-        if ("CANCELLED".equals(target.getStatus())) {
-            send("CANCEL_FAIL:already cancelled");
+        int separator = body.indexOf('|');
+        if (separator < 0) {
+            send("CANCEL_FAIL:bad request");
             return;
         }
 
-        
-        synchronized (inventory) {
-            for (Order.Line l : target.getLines()) {
-                Item item = inventory.findItem(l.getName());
-                if (item != null) item.increase(l.getQty());
+        String claimedUser = body.substring(0, separator).trim();
+        String orderId = body.substring(separator + 1).trim();
+        if (!username.equals(claimedUser)) {
+            send("CANCEL_FAIL:order owner does not match this connection");
+            return;
+        }
+
+        List<Order> userOrders = ordersByUser.get(username);
+        if (userOrders == null) {
+            send("CANCEL_FAIL:no orders");
+            return;
+        }
+
+        Order target = null;
+        for (Order order : userOrders) {
+            if (order.getOrderId().equals(orderId)) {
+                target = order;
+                break;
             }
         }
-        target.setStatus("CANCELLED");
+        if (target == null) {
+            send("CANCEL_FAIL:order not found");
+            return;
+        }
+
+        synchronized (target) {
+            if (!"CONFIRMED".equals(target.getStatus())) {
+                send("CANCEL_FAIL:already cancelled");
+                return;
+            }
+
+            synchronized (inventory) {
+                for (Order.Line line : target.getLines()) {
+                    inventory.restoreStock(line.getName(), line.getQty());
+                }
+                target.setStatus("CANCELLED");
+            }
+        }
+
         send("CANCEL_OK:" + orderId);
         broadcastStock();
         sendOrderHistory();
     }
 
-    //  send this client's order history as a single line.
-    //   Format: ORDER_HISTORY:<order1>;<order2>;...
-    //   (each <orderN> is Order.toProtocol())
     private void sendOrderHistory() {
         List<Order> userOrders = ordersByUser.get(username);
-        StringBuilder sb = new StringBuilder("ORDER_HISTORY:");
+        StringBuilder message = new StringBuilder("ORDER_HISTORY:");
         if (userOrders != null) {
-            for (Order o : userOrders) {
-                sb.append(o.toProtocol()).append(";");
+            for (Order order : userOrders) {
+                message.append(order.toProtocol()).append(';');
             }
         }
-        send(sb.toString());
+        send(message.toString());
     }
 
-
-    // Broadcast a message to all registered clients (real-time synchronization)
     private void broadcastToAll(String message) {
-        for (ClientHandler aClient : clientsList) {
-            PrintWriter w = aClient.out;
-            if (w != null && aClient.username != null) {
-                synchronized (w) {
-                    w.println(message);
+        for (ClientHandler client : clientsList) {
+            PrintWriter writer = client.out;
+            if (writer != null && client.username != null) {
+                synchronized (writer) {
+                    writer.println(message);
                 }
             }
         }
     }
 
-    // Phase 2: call this after any order/cancel so every client's screen updates
-     private void broadcastStock() {
+    private void broadcastStock() {
         broadcastToAll(inventory.toProtocolString());
     }
-      private void send(String message) {
-        if (out != null) {
-            synchronized (out) {
-                out.println(message);
+
+    private void send(String message) {
+        PrintWriter writer = out;
+        if (writer != null) {
+            synchronized (writer) {
+                writer.println(message);
+                if (writer.checkError()) {
+                    System.err.println("Failed to write to client " + username);
+                }
             }
         }
     }
-    // Always remove the client from the list, even if closing resources fails
+
     private void cleanup() {
         clientsList.remove(this);
         try {
-            if (out != null) out.close();
-            if (in != null) in.close();
-            if (clientSocket != null) clientSocket.close();
+            if (in != null) {
+                in.close();
+            }
         } catch (IOException e) {
-            e.printStackTrace();
+            System.err.println("Error closing client input: " + e.getMessage());
         }
-        System.out.println("Client disconnected and removed from list"
+        if (out != null) {
+            out.close();
+        }
+        try {
+            if (clientSocket != null) {
+                clientSocket.close();
+            }
+        } catch (IOException e) {
+            System.err.println("Error closing client socket: " + e.getMessage());
+        }
+        System.out.println("Client disconnected"
                 + (username != null ? ": " + username : "."));
     }
 }
