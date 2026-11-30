@@ -47,7 +47,7 @@ Part Passport gives each tracked repair-part batch a separate record. Source typ
 
 The storefront's **Part Passport** action opens batch management. From there, the demo workflow can:
 - Create a batch with a product name, supplier, source type, quality tier, evidence reference, and warranty duration.
-- Record one result per test type as PASS, FAIL, or NOT_TESTED without inventing measured values.
+- Record one result per test type as PASS, FAIL, or NOT_TESTED without inventing measured values, and inspect the recorded test history from the desktop UI.
 - Quarantine a batch with a reason; blocked batches cannot be installed.
 - Generate a random public passport code and a QR code.
 - Link an existing repair ticket owned by the connected demo username to the specific batch installed and record the post-installation test and warranty end date.
