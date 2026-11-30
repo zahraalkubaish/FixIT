@@ -11,15 +11,17 @@ package com.mycompany.fixit;
 public class ConnectFrame extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(ConnectFrame.class.getName());
- private static final String SERVER_IP = "127.0.0.1"; // غيّريه لـ IP جهاز السيرفر
-private static final int SERVER_PORT = 2355;
+ private static final String SERVER_IP = System.getProperty(
+        "fixit.server.host",
+        System.getenv().getOrDefault("FIXIT_SERVER_HOST", "127.0.0.1"));
+private static final int SERVER_PORT = Integer.getInteger("fixit.server.port", 2355);
     /**
      * Creates new form ConnectFrame
      */
     public ConnectFrame() {
         initComponents();
         this.setLocationRelativeTo(null);
-        this.setResizable(false);
+        this.setResizable(true);
     }
 
     /**
@@ -133,7 +135,8 @@ private static final int SERVER_PORT = 2355;
     new javax.swing.SwingWorker<Object[], Void>() {
         @Override
         protected Object[] doInBackground() throws Exception {
-            java.net.Socket socket = new java.net.Socket(SERVER_IP, SERVER_PORT);
+            java.net.Socket socket = new java.net.Socket();
+            socket.connect(new java.net.InetSocketAddress(SERVER_IP, SERVER_PORT), 5000);
             java.io.BufferedReader in = new java.io.BufferedReader(
                     new java.io.InputStreamReader(socket.getInputStream(), "UTF-8"));
             java.io.PrintWriter out = new java.io.PrintWriter(
@@ -166,7 +169,7 @@ private static final int SERVER_PORT = 2355;
                     items = Inventory.parseProtocolString(stock);
                 }
                  String username = jTextField1.getText().trim();
-                BrowseFrame browse = new BrowseFrame(
+                ProfessionalBrowseFrame browse = new ProfessionalBrowseFrame(
                         (java.net.Socket) r[1],
                         (java.io.BufferedReader) r[2],
                         (java.io.PrintWriter) r[3],
