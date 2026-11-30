@@ -30,6 +30,16 @@ The project demonstrates Java Swing, TCP socket communication, multithreading, o
 - **Safer order processing:** server-side ownership checks, duplicate-line aggregation, and atomic cancellation/stock restoration.
 - **Automated tests:** core cart, inventory, and order behavior.
 
+## Repair service requests
+
+Customers can now submit a repair request from the storefront using **Repair service**. Each request records the device model, issue summary, priority, creation time, and status. The server stores requests in `data/repair-tickets.tsv` and returns only the tickets associated with the display name registered on the current connection.
+
+The new additive TCP commands are:
+- `TICKET_CREATE:<encoded-device>|<encoded-issue>|<encoded-priority>`
+- `GET_TICKETS`
+
+Ticket ownership is scoped to the active display-name session. Since the current connection flow does not verify account identity, this is a classroom/demo workflow rather than secure customer-account authorization.
+
 ## Technology
 
 | Area | Technology |
