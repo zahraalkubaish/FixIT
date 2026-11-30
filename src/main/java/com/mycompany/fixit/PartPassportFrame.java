@@ -45,6 +45,7 @@ public final class PartPassportFrame extends JFrame {
         setSize(900, 650);
         setLocationRelativeTo(null);
         hostField = new JTextField(this.defaultHost, 18);
+        hostField.setToolTipText("Enter the computer's Wi-Fi IPv4 address so a phone on the same network can open the passport.");
         build(port);
         requestBatches();
     }
@@ -71,6 +72,10 @@ public final class PartPassportFrame extends JFrame {
         host.add(hostField);
         host.add(new JLabel("HTTP port " + port));
         heading.add(host);
+        JLabel lanHint = new JLabel("Phone scanning: enter this computer's Wi-Fi IPv4 address (not localhost); keep both devices on the same Wi-Fi.");
+        lanHint.setForeground(new java.awt.Color(102, 116, 130));
+        lanHint.setFont(lanHint.getFont().deriveFont(java.awt.Font.PLAIN, 11f));
+        heading.add(lanHint);
         root.add(heading, BorderLayout.NORTH);
 
         batchList.setFont(batchList.getFont().deriveFont(13f));
@@ -305,16 +310,28 @@ public final class PartPassportFrame extends JFrame {
         try {
             String host = hostField.getText().trim();
             if (host.isBlank()) host = defaultHost;
+            String normalizedHost = host.toLowerCase(java.util.Locale.ROOT);
+            if (normalizedHost.equals("localhost") || normalizedHost.equals("127.0.0.1")
+                    || normalizedHost.equals("::1") || normalizedHost.equals("0:0:0:0:0:0:0:1")) {
+                JOptionPane.showMessageDialog(this,
+                        "The phone cannot open localhost on your computer. Replace it with your computer's Wi-Fi IPv4 address (for example, 192.168.1.20), then select the batch and request its QR again.",
+                        "Set the server's Wi-Fi address", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
             if (host.contains(":") && !host.startsWith("[")) host = "[" + host + "]";
             String url = "http://" + host + ":" + passportPort + "/passport/" + code;
-            BitMatrix matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 280, 280);
+            BitMatrix matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 300, 300);
             BufferedImage image = MatrixToImageWriter.toBufferedImage(matrix);
+            JLabel instructions = new JLabel("<html><div style='text-align:center;width:320px'>Open your phone camera and point it at the QR code.<br>Both the phone and FixIT computer must be connected to the same Wi-Fi network.</div></html>");
+            instructions.setBorder(new EmptyBorder(4, 4, 8, 4));
             JLabel qr = new JLabel(new ImageIcon(image));
             qr.setHorizontalAlignment(SwingConstants.CENTER);
             JPanel panel = new JPanel(new BorderLayout(8, 8));
+            panel.add(instructions, BorderLayout.NORTH);
             panel.add(qr, BorderLayout.CENTER);
             JTextField link = new JTextField(url);
             link.setEditable(false);
+            link.setCaretPosition(0);
             panel.add(link, BorderLayout.SOUTH);
             JOptionPane.showMessageDialog(this, panel, "Scan to view Part Passport",
                     JOptionPane.PLAIN_MESSAGE);
