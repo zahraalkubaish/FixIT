@@ -32,6 +32,8 @@ public final class PartPassportStore {
 
     public synchronized PartBatch createBatch(String code, String product, String supplier,
             PartBatch.SourceType source, PartBatch.QualityTier quality, String evidence, int warranty, String actor) {
+        if (source == PartBatch.SourceType.OEM && (evidence == null || evidence.isBlank()))
+            throw new IllegalArgumentException("OEM source requires a source evidence reference.");
         if (batches.values().stream().anyMatch(b -> b.batchCode().equalsIgnoreCase(code)))
             throw new IllegalArgumentException("Batch code already exists.");
         PartBatch batch = PartBatch.create(code, product, supplier, source, quality, evidence, warranty);
