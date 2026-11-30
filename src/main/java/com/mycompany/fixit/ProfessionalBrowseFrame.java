@@ -1,45 +1,34 @@
 package com.mycompany.fixit;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridLayout;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.geom.RoundRectangle2D;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
-import javax.swing.SpinnerNumberModel;
-import javax.swing.JSpinner;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 /**
- * Modern, data-driven FixIT storefront. The original BrowseFrame is retained
- * for compatibility with the NetBeans form project, while new sessions use
- * this catalog so new products do not require hard-coded UI branches.
+ * Premium FixIT storefront. Built with native Swing painting and lightweight
+ * timers so the interface remains responsive without external UI dependencies.
  */
-public class ProfessionalBrowseFrame extends JFrame {
-    private static final Color NAVY = new Color(36, 52, 71);
-    private static final Color MUSTARD = new Color(245, 166, 35);
-    private static final Color CANVAS = new Color(239, 243, 247);
-    private static final Color MUTED = new Color(104, 119, 134);
+public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener {
+    private static final Color NAVY = new Color(29, 43, 59);
+    private static final Color NAVY_2 = new Color(42, 61, 81);
+    private static final Color GOLD = new Color(245, 174, 55);
+    private static final Color GOLD_SOFT = new Color(255, 244, 222);
+    private static final Color CANVAS = new Color(246, 247, 249);
     private static final Color WHITE = Color.WHITE;
+    private static final Color TEXT = new Color(39, 52, 67);
+    private static final Color MUTED = new Color(125, 137, 150);
+    private static final Color LINE = new Color(231, 234, 238);
+    private static final Color GREEN = new Color(44, 143, 101);
 
     private final Socket socket;
     private final BufferedReader in;
@@ -47,45 +36,45 @@ public class ProfessionalBrowseFrame extends JFrame {
     private final String username;
     private final Cart cart = new Cart();
     private final List<Order> orderHistory = new ArrayList<>();
-
     private List<Item> items;
+
     private String selectedCategory = "All products";
     private CartFrame cartFrame;
     private OrderHistoryFrame orderHistoryFrame;
-
-    private final JPanel productGrid = new JPanel(new GridLayout(0, 3, 16, 16));
+    private final JPanel productGrid = new JPanel(new GridLayout(0, 3, 18, 18));
     private final JTextField searchField = new JTextField();
-    private final JComboBox<String> categoryFilter =
-            new JComboBox<>(new String[]{"All products", Inventory.CAT_PARTS,
-                Inventory.CAT_NET, Inventory.CAT_ACC, Inventory.CAT_REPAIR});
     private final JLabel resultCount = new JLabel();
-    private final JLabel connectionStatus = new JLabel("● Connected");
+    private final JLabel cartCount = new JLabel("0");
+    private final JLabel toast = new JLabel(" ");
+    private final JLabel connectionStatus = new JLabel("●  Connected");
+    private final JPanel categoryRail = new JPanel();
+    private final JScrollPane productScroll;
+    private Timer toastTimer;
 
     public ProfessionalBrowseFrame(Socket socket, BufferedReader in, PrintWriter out,
                                    List<Item> items, String username) {
-        super("FixIT | Repair Tools & Components");
+        super("FixIT | Professional Repair Supply");
         this.socket = socket;
         this.in = in;
         this.out = out;
         this.items = new ArrayList<>(items);
         this.username = username;
 
+        productScroll = new JScrollPane(productGrid);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setMinimumSize(new Dimension(1050, 720));
-        setSize(1240, 820);
+        setMinimumSize(new Dimension(1080, 740));
+        setSize(1320, 860);
         setLocationRelativeTo(null);
+
+        cart.addListener(this);
         buildInterface();
-        renderProducts();
+        renderProducts(false);
         startServerListener();
 
         addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosed(WindowEvent event) {
-                try {
-                    socket.close();
-                } catch (IOException ignored) {
-                    // The window is already closing.
-                }
+            @Override public void windowClosed(WindowEvent event) {
+                cart.removeListener(ProfessionalBrowseFrame.this);
+                try { socket.close(); } catch (IOException ignored) { }
             }
         });
     }
@@ -93,272 +82,463 @@ public class ProfessionalBrowseFrame extends JFrame {
     private void buildInterface() {
         getContentPane().setBackground(CANVAS);
         setLayout(new BorderLayout());
+        add(buildHeader(), BorderLayout.NORTH);
+        add(buildSidebar(), BorderLayout.WEST);
+        add(buildMainContent(), BorderLayout.CENTER);
+    }
 
-        JPanel header = new JPanel(new BorderLayout(18, 0));
+    private JComponent buildHeader() {
+        JPanel header = new JPanel(new BorderLayout(28, 0));
         header.setBackground(NAVY);
-        header.setBorder(new EmptyBorder(18, 26, 18, 26));
+        header.setBorder(new EmptyBorder(17, 30, 17, 30));
+        header.setPreferredSize(new Dimension(0, 82));
 
-        JPanel brand = new JPanel();
+        JPanel brand = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         brand.setOpaque(false);
-        brand.setLayout(new BoxLayout(brand, BoxLayout.Y_AXIS));
-        JLabel logo = new JLabel("FixIT");
-        logo.setForeground(WHITE);
-        logo.setFont(new Font("SansSerif", Font.BOLD, 27));
-        JLabel tagline = new JLabel("REPAIR TOOLS & COMPONENTS");
-        tagline.setForeground(new Color(202, 213, 224));
-        tagline.setFont(new Font("SansSerif", Font.PLAIN, 10));
-        brand.add(logo);
-        brand.add(Box.createVerticalStrut(2));
-        brand.add(tagline);
+        JLabel mark = new JLabel("F");
+        mark.setHorizontalAlignment(SwingConstants.CENTER);
+        mark.setForeground(NAVY);
+        mark.setFont(new Font("SansSerif", Font.BOLD, 20));
+        mark.setOpaque(true);
+        mark.setBackground(GOLD);
+        mark.setPreferredSize(new Dimension(42, 42));
+        mark.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
-        JPanel account = new JPanel();
-        account.setOpaque(false);
-        account.setLayout(new BoxLayout(account, BoxLayout.Y_AXIS));
-        JLabel user = new JLabel("Welcome, " + username);
+        JPanel brandText = new JPanel();
+        brandText.setOpaque(false);
+        brandText.setLayout(new BoxLayout(brandText, BoxLayout.Y_AXIS));
+        JLabel name = new JLabel("FixIT");
+        name.setForeground(WHITE);
+        name.setFont(new Font("SansSerif", Font.BOLD, 23));
+        JLabel descriptor = new JLabel("REPAIR SUPPLY");
+        descriptor.setForeground(new Color(181, 194, 207));
+        descriptor.setFont(new Font("SansSerif", Font.BOLD, 9));
+        brandText.add(name);
+        brandText.add(Box.createVerticalStrut(1));
+        brandText.add(descriptor);
+        brand.add(mark);
+        brand.add(Box.createHorizontalStrut(12));
+        brand.add(brandText);
+
+        JPanel searchWrap = new JPanel(new BorderLayout(10, 0));
+        searchWrap.setOpaque(true);
+        searchWrap.setBackground(new Color(48, 65, 83));
+        searchWrap.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(74, 91, 108)),
+                new EmptyBorder(0, 14, 0, 14)));
+        JLabel searchIcon = new JLabel("⌕");
+        searchIcon.setForeground(new Color(199, 209, 218));
+        searchIcon.setFont(new Font("SansSerif", Font.PLAIN, 23));
+        searchField.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        searchField.setForeground(WHITE);
+        searchField.setCaretColor(GOLD);
+        searchField.setOpaque(false);
+        searchField.setBorder(BorderFactory.createEmptyBorder(12, 0, 12, 0));
+        searchField.setToolTipText("Search tools, components, and accessories");
+        searchField.putClientProperty("JTextField.placeholderText", "Search products, tools, components...");
+        searchWrap.add(searchIcon, BorderLayout.WEST);
+        searchWrap.add(searchField, BorderLayout.CENTER);
+        searchWrap.setPreferredSize(new Dimension(470, 44));
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 3));
+        actions.setOpaque(false);
+        JButton orders = headerAction("My orders");
+        orders.addActionListener(e -> openOrderHistory());
+        JButton cartButton = headerAction("Cart");
+        cartButton.setForeground(GOLD);
+        cartButton.addActionListener(e -> openCart());
+        cartCount.setForeground(NAVY);
+        cartCount.setBackground(GOLD);
+        cartCount.setOpaque(true);
+        cartCount.setHorizontalAlignment(SwingConstants.CENTER);
+        cartCount.setFont(new Font("SansSerif", Font.BOLD, 10));
+        cartCount.setPreferredSize(new Dimension(21, 21));
+        cartButton.add(cartCount);
+        actions.add(orders);
+        actions.add(cartButton);
+
+        JPanel right = new JPanel();
+        right.setOpaque(false);
+        right.setLayout(new BoxLayout(right, BoxLayout.Y_AXIS));
+        JLabel user = new JLabel(username);
         user.setForeground(WHITE);
-        user.setFont(new Font("SansSerif", Font.BOLD, 13));
-        connectionStatus.setForeground(new Color(147, 226, 178));
-        connectionStatus.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        account.add(user);
-        account.add(Box.createVerticalStrut(5));
-        account.add(connectionStatus);
+        user.setFont(new Font("SansSerif", Font.BOLD, 11));
+        connectionStatus.setForeground(new Color(147, 222, 177));
+        connectionStatus.setFont(new Font("SansSerif", Font.PLAIN, 10));
+        right.add(user);
+        right.add(Box.createVerticalStrut(5));
+        right.add(connectionStatus);
+
+        JPanel actionUser = new JPanel(new FlowLayout(FlowLayout.RIGHT, 18, 0));
+        actionUser.setOpaque(false);
+        actionUser.add(actions);
+        actionUser.add(right);
 
         header.add(brand, BorderLayout.WEST);
-        header.add(account, BorderLayout.EAST);
-        add(header, BorderLayout.NORTH);
+        header.add(searchWrap, BorderLayout.CENTER);
+        header.add(actionUser, BorderLayout.EAST);
 
-        JPanel sidebar = new JPanel();
-        sidebar.setBackground(WHITE);
-        sidebar.setBorder(new EmptyBorder(24, 18, 24, 18));
-        sidebar.setPreferredSize(new Dimension(218, 0));
-        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-
-        JLabel explore = new JLabel("EXPLORE");
-        explore.setForeground(MUTED);
-        explore.setFont(new Font("SansSerif", Font.BOLD, 11));
-        explore.setBorder(new EmptyBorder(0, 8, 14, 0));
-        sidebar.add(explore);
-        addCategoryButton(sidebar, "All products");
-        addCategoryButton(sidebar, Inventory.CAT_PARTS);
-        addCategoryButton(sidebar, Inventory.CAT_NET);
-        addCategoryButton(sidebar, Inventory.CAT_ACC);
-        addCategoryButton(sidebar, Inventory.CAT_REPAIR);
-        sidebar.add(Box.createVerticalStrut(28));
-
-        JLabel supportTitle = new JLabel("YOUR ACCOUNT");
-        supportTitle.setForeground(MUTED);
-        supportTitle.setFont(new Font("SansSerif", Font.BOLD, 11));
-        supportTitle.setBorder(new EmptyBorder(0, 8, 14, 0));
-        sidebar.add(supportTitle);
-        JButton orders = navButton("Order history");
-        orders.addActionListener(e -> openOrderHistory());
-        sidebar.add(orders);
-        JButton cartButton = navButton("Shopping cart");
-        cartButton.addActionListener(e -> openCart());
-        sidebar.add(cartButton);
-        sidebar.add(Box.createVerticalGlue());
-
-        JLabel note = new JLabel("<html><div style='width:155px'>A better way to find the tools and components that keep your technology running.</div></html>");
-        note.setForeground(MUTED);
-        note.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        sidebar.add(note);
-
-        add(sidebar, BorderLayout.WEST);
-
-        JPanel content = new JPanel(new BorderLayout(0, 18));
-        content.setOpaque(false);
-        content.setBorder(new EmptyBorder(24, 26, 26, 26));
-
-        JPanel intro = new JPanel();
-        intro.setOpaque(false);
-        intro.setLayout(new BoxLayout(intro, BoxLayout.Y_AXIS));
-        JLabel heading = new JLabel("Find the right tool for the job.");
-        heading.setForeground(NAVY);
-        heading.setFont(new Font("SansSerif", Font.BOLD, 25));
-        JLabel subtitle = new JLabel("Browse components, networking essentials, and repair accessories.");
-        subtitle.setForeground(MUTED);
-        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        intro.add(heading);
-        intro.add(Box.createVerticalStrut(6));
-        intro.add(subtitle);
-
-        JPanel controls = new JPanel(new BorderLayout(12, 0));
-        controls.setOpaque(false);
-        searchField.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        searchField.setToolTipText("Search products");
-        searchField.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(215, 223, 231)),
-                new EmptyBorder(10, 12, 10, 12)));
-        categoryFilter.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        categoryFilter.setPreferredSize(new Dimension(190, 40));
-        controls.add(searchField, BorderLayout.CENTER);
-        controls.add(categoryFilter, BorderLayout.EAST);
-
-        JPanel top = new JPanel(new BorderLayout(0, 18));
-        top.setOpaque(false);
-        top.add(intro, BorderLayout.NORTH);
-        top.add(controls, BorderLayout.CENTER);
-        top.add(resultCount, BorderLayout.SOUTH);
-
-        productGrid.setOpaque(false);
-        productGrid.setBorder(new EmptyBorder(2, 2, 12, 2));
-        JScrollPane scroll = new JScrollPane(productGrid);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getViewport().setBackground(CANVAS);
-        scroll.getVerticalScrollBar().setUnitIncrement(18);
-
-        content.add(top, BorderLayout.NORTH);
-        content.add(scroll, BorderLayout.CENTER);
-        add(content, BorderLayout.CENTER);
-
-        searchField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { renderProducts(); }
-            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { renderProducts(); }
-            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { renderProducts(); }
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { renderProducts(true); }
+            @Override public void removeUpdate(DocumentEvent e) { renderProducts(true); }
+            @Override public void changedUpdate(DocumentEvent e) { renderProducts(true); }
         });
-        categoryFilter.addActionListener(e -> {
-            selectedCategory = (String) categoryFilter.getSelectedItem();
-            renderProducts();
-        });
+        return header;
     }
 
-    private void addCategoryButton(JPanel sidebar, String category) {
-        JButton button = navButton(category);
-        button.addActionListener(e -> {
-            selectedCategory = category;
-            categoryFilter.setSelectedItem(category);
-            renderProducts();
-        });
-        sidebar.add(button);
-    }
-
-    private JButton navButton(String label) {
-        JButton button = new JButton(label);
-        button.setHorizontalAlignment(JButton.LEFT);
-        button.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        button.setForeground(NAVY);
-        button.setBackground(WHITE);
-        button.setBorder(new EmptyBorder(11, 9, 11, 9));
+    private JButton headerAction(String text) {
+        JButton button = new JButton(text);
+        button.setForeground(new Color(229, 235, 241));
+        button.setBackground(NAVY);
+        button.setFont(new Font("SansSerif", Font.BOLD, 11));
+        button.setBorder(new EmptyBorder(10, 8, 10, 8));
         button.setFocusPainted(false);
-        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        button.setAlignmentX(LEFT_ALIGNMENT);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.addMouseListener(new MouseAdapter() {
+            @Override public void mouseEntered(MouseEvent e) { button.setForeground(GOLD); }
+            @Override public void mouseExited(MouseEvent e) {
+                button.setForeground("Cart".equals(text) ? GOLD : new Color(229, 235, 241));
+            }
+        });
         return button;
     }
 
-    private void renderProducts() {
+    private JComponent buildSidebar() {
+        JPanel side = new JPanel();
+        side.setBackground(WHITE);
+        side.setPreferredSize(new Dimension(226, 0));
+        side.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, LINE));
+        side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
+        side.setBorder(new EmptyBorder(28, 18, 24, 18));
+
+        JLabel section = eyebrow("DISCOVER");
+        section.setBorder(new EmptyBorder(0, 12, 15, 0));
+        side.add(section);
+        categoryRail.setOpaque(false);
+        categoryRail.setLayout(new BoxLayout(categoryRail, BoxLayout.Y_AXIS));
+        addCategoryButton("All products", "▦");
+        addCategoryButton(Inventory.CAT_PARTS, "◈");
+        addCategoryButton(Inventory.CAT_NET, "⌁");
+        addCategoryButton(Inventory.CAT_ACC, "◇");
+        addCategoryButton(Inventory.CAT_REPAIR, "⚒");
+        side.add(categoryRail);
+
+        side.add(Box.createVerticalStrut(30));
+        JLabel account = eyebrow("YOUR SPACE");
+        account.setBorder(new EmptyBorder(0, 12, 12, 0));
+        side.add(account);
+        JButton history = sideButton("Order history", "↗");
+        history.addActionListener(e -> openOrderHistory());
+        side.add(history);
+        JButton cartLink = sideButton("Shopping cart", "＋");
+        cartLink.addActionListener(e -> openCart());
+        side.add(cartLink);
+        side.add(Box.createVerticalGlue());
+
+        JPanel help = new JPanel();
+        help.setOpaque(true);
+        help.setBackground(new Color(248, 249, 250));
+        help.setBorder(new EmptyBorder(16, 14, 16, 14));
+        help.setLayout(new BoxLayout(help, BoxLayout.Y_AXIS));
+        JLabel helpTitle = new JLabel("Need the right tool?");
+        helpTitle.setForeground(TEXT);
+        helpTitle.setFont(new Font("SansSerif", Font.BOLD, 12));
+        JLabel helpCopy = new JLabel("<html><div style='width:155px'>Explore our repair and networking essentials, all in one place.</div></html>");
+        helpCopy.setForeground(MUTED);
+        helpCopy.setFont(new Font("SansSerif", Font.PLAIN, 10));
+        help.add(helpTitle);
+        help.add(Box.createVerticalStrut(7));
+        help.add(helpCopy);
+        side.add(help);
+        return side;
+    }
+
+    private JLabel eyebrow(String value) {
+        JLabel label = new JLabel(value);
+        label.setForeground(MUTED);
+        label.setFont(new Font("SansSerif", Font.BOLD, 10));
+        return label;
+    }
+
+    private void addCategoryButton(String name, String symbol) {
+        JButton button = sideButton(name, symbol);
+        button.setName(name);
+        button.addActionListener(e -> {
+            selectedCategory = name;
+            refreshCategoryButtons();
+            renderProducts(true);
+        });
+        categoryRail.add(button);
+        categoryRail.add(Box.createVerticalStrut(5));
+    }
+
+    private JButton sideButton(String label, String symbol) {
+        JButton button = new JButton(symbol + "    " + label);
+        button.setHorizontalAlignment(SwingConstants.LEFT);
+        button.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        button.setForeground(TEXT);
+        button.setBackground(WHITE);
+        button.setBorder(new EmptyBorder(12, 12, 12, 8));
+        button.setFocusPainted(false);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 43));
+        button.setAlignmentX(LEFT_ALIGNMENT);
+        button.addMouseListener(new MouseAdapter() {
+            @Override public void mouseEntered(MouseEvent e) {
+                if (!label.equals(selectedCategory)) button.setBackground(new Color(247, 248, 250));
+            }
+            @Override public void mouseExited(MouseEvent e) { refreshCategoryButtons(); }
+        });
+        return button;
+    }
+
+    private void refreshCategoryButtons() {
+        for (Component component : categoryRail.getComponents()) {
+            if (component instanceof JButton button) {
+                boolean active = button.getName() != null && button.getName().equals(selectedCategory);
+                button.setBackground(active ? GOLD_SOFT : WHITE);
+                button.setForeground(active ? NAVY : TEXT);
+                button.setFont(new Font("SansSerif", active ? Font.BOLD : Font.PLAIN, 12));
+            }
+        }
+    }
+
+    private JComponent buildMainContent() {
+        JPanel content = new JPanel(new BorderLayout(0, 20));
+        content.setBackground(CANVAS);
+        content.setBorder(new EmptyBorder(26, 30, 22, 30));
+
+        JPanel top = new JPanel();
+        top.setOpaque(false);
+        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
+        top.add(buildHero());
+        top.add(Box.createVerticalStrut(24));
+
+        JPanel section = new JPanel(new BorderLayout());
+        section.setOpaque(false);
+        JPanel heading = new JPanel();
+        heading.setOpaque(false);
+        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel("Explore the collection");
+        title.setForeground(TEXT);
+        title.setFont(new Font("SansSerif", Font.BOLD, 21));
+        JLabel subtitle = new JLabel("Carefully selected essentials for every setup and repair.");
+        subtitle.setForeground(MUTED);
+        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        heading.add(title);
+        heading.add(Box.createVerticalStrut(5));
+        heading.add(subtitle);
+        resultCount.setForeground(MUTED);
+        resultCount.setFont(new Font("SansSerif", Font.BOLD, 10));
+        section.add(heading, BorderLayout.WEST);
+        section.add(resultCount, BorderLayout.EAST);
+        top.add(section);
+
+        productGrid.setOpaque(false);
+        productGrid.setBorder(new EmptyBorder(2, 2, 18, 2));
+        productScroll.setBorder(BorderFactory.createEmptyBorder());
+        productScroll.setOpaque(false);
+        productScroll.getViewport().setOpaque(false);
+        productScroll.getVerticalScrollBar().setUnitIncrement(22);
+        productScroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
+        content.add(top, BorderLayout.NORTH);
+        content.add(productScroll, BorderLayout.CENTER);
+
+        JPanel bottom = new JPanel(new BorderLayout());
+        bottom.setOpaque(false);
+        toast.setForeground(GREEN);
+        toast.setFont(new Font("SansSerif", Font.BOLD, 11));
+        bottom.add(toast, BorderLayout.WEST);
+        JLabel foot = new JLabel("FIXIT  •  TOOLS THAT KEEP YOU MOVING");
+        foot.setForeground(new Color(157, 166, 175));
+        foot.setFont(new Font("SansSerif", Font.BOLD, 9));
+        bottom.add(foot, BorderLayout.EAST);
+        content.add(bottom, BorderLayout.SOUTH);
+        return content;
+    }
+
+    private JComponent buildHero() {
+        HeroPanel hero = new HeroPanel();
+        hero.setLayout(new BorderLayout());
+        hero.setBorder(new EmptyBorder(27, 32, 27, 30));
+        hero.setPreferredSize(new Dimension(0, 190));
+
+        JPanel copy = new JPanel();
+        copy.setOpaque(false);
+        copy.setLayout(new BoxLayout(copy, BoxLayout.Y_AXIS));
+        JLabel tag = new JLabel("THE FIXIT COLLECTION  /  2026");
+        tag.setForeground(GOLD);
+        tag.setFont(new Font("SansSerif", Font.BOLD, 9));
+        JLabel headline = new JLabel("<html>Make every repair<br>count.</html>");
+        headline.setForeground(WHITE);
+        headline.setFont(new Font("SansSerif", Font.BOLD, 28));
+        JLabel desc = new JLabel("Professional tools. Essential components. Smarter work.");
+        desc.setForeground(new Color(211, 220, 228));
+        desc.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        JButton explore = new JButton("Explore repair tools   →");
+        explore.setBackground(GOLD);
+        explore.setForeground(NAVY);
+        explore.setFont(new Font("SansSerif", Font.BOLD, 10));
+        explore.setFocusPainted(false);
+        explore.setBorder(new EmptyBorder(10, 15, 10, 15));
+        explore.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        explore.addActionListener(e -> {
+            selectedCategory = Inventory.CAT_REPAIR;
+            refreshCategoryButtons();
+            renderProducts(true);
+        });
+        copy.add(tag);
+        copy.add(Box.createVerticalStrut(8));
+        copy.add(headline);
+        copy.add(Box.createVerticalStrut(6));
+        copy.add(desc);
+        copy.add(Box.createVerticalStrut(13));
+        copy.add(explore);
+        hero.add(copy, BorderLayout.WEST);
+        return hero;
+    }
+
+    private void renderProducts(boolean animate) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(this::renderProducts);
+            SwingUtilities.invokeLater(() -> renderProducts(animate));
             return;
         }
         productGrid.removeAll();
-        String query = searchField.getText().trim().toLowerCase();
+        String query = searchField.getText().trim().toLowerCase(java.util.Locale.ROOT);
         int shown = 0;
-
         for (Item item : items) {
             boolean categoryMatches = "All products".equals(selectedCategory)
                     || selectedCategory.equals(item.getCategory());
-            boolean textMatches = item.getName().toLowerCase().contains(query)
-                    || item.getCategory().toLowerCase().contains(query);
-            if (!categoryMatches || !textMatches) {
-                continue;
-            }
-            productGrid.add(createProductCard(item));
+            boolean textMatches = item.getName().toLowerCase(java.util.Locale.ROOT).contains(query)
+                    || item.getCategory().toLowerCase(java.util.Locale.ROOT).contains(query);
+            if (!categoryMatches || !textMatches) continue;
+            productGrid.add(createProductCard(item, shown, animate));
             shown++;
         }
-
-        resultCount.setText(shown + (shown == 1 ? " product" : " products"));
-        resultCount.setForeground(MUTED);
-        resultCount.setFont(new Font("SansSerif", Font.BOLD, 11));
+        resultCount.setText(String.format("%02d  PRODUCTS", shown));
         if (shown == 0) {
-            JPanel empty = new JPanel(new BorderLayout());
+            JPanel empty = new JPanel(new GridBagLayout());
             empty.setOpaque(false);
-            JLabel message = new JLabel("No products match your search. Try another keyword or category.");
+            JLabel message = new JLabel("No matches found. Try a different search.");
             message.setForeground(MUTED);
-            empty.add(message, BorderLayout.NORTH);
+            message.setFont(new Font("SansSerif", Font.PLAIN, 13));
+            empty.add(message);
             productGrid.add(empty);
         }
         productGrid.revalidate();
         productGrid.repaint();
     }
 
-    private JPanel createProductCard(Item item) {
-        JPanel card = new JPanel();
-        card.setBackground(WHITE);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(222, 229, 236)),
-                new EmptyBorder(16, 16, 16, 16)));
+    private JPanel createProductCard(Item item, int index, boolean animate) {
+        ProductCard card = new ProductCard(animate, index);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(new EmptyBorder(13, 13, 14, 13));
 
-        JLabel category = new JLabel(item.getCategory().toUpperCase());
+        JPanel topLine = new JPanel(new BorderLayout());
+        topLine.setOpaque(false);
+        JLabel category = new JLabel(item.getCategory().toUpperCase(java.util.Locale.ROOT));
         category.setForeground(MUTED);
-        category.setFont(new Font("SansSerif", Font.BOLD, 9));
-        JLabel name = new JLabel("<html><div style='width:250px'>" + escapeHtml(item.getName()) + "</div></html>");
-        name.setForeground(NAVY);
-        name.setFont(new Font("SansSerif", Font.BOLD, 16));
-        name.setBorder(new EmptyBorder(8, 0, 10, 0));
+        category.setFont(new Font("SansSerif", Font.BOLD, 8));
+        JLabel stock = new JLabel(item.getQuantity() > 0 ? "IN STOCK" : "SOLD OUT");
+        stock.setForeground(item.getQuantity() > 0 ? GREEN : new Color(185, 78, 78));
+        stock.setFont(new Font("SansSerif", Font.BOLD, 8));
+        topLine.add(category, BorderLayout.WEST);
+        topLine.add(stock, BorderLayout.EAST);
 
-        JPanel visual = new JPanel(new BorderLayout());
-        visual.setBackground(new Color(246, 248, 250));
-        visual.setPreferredSize(new Dimension(280, 104));
-        visual.setMaximumSize(new Dimension(Integer.MAX_VALUE, 104));
-        String fallbackIcon = Inventory.CAT_REPAIR.equals(item.getCategory()) ? "🔧"
-                : Inventory.CAT_NET.equals(item.getCategory()) ? "⌁" : "◈";
-        JLabel icon = new JLabel(fallbackIcon, JLabel.CENTER);
-        icon.setForeground(new Color(176, 188, 199));
-        icon.setFont(new Font("SansSerif", Font.BOLD, 25));
+        JPanel artwork = new JPanel(new GridBagLayout());
+        artwork.setOpaque(true);
+        artwork.setBackground(new Color(247, 248, 249));
+        artwork.setPreferredSize(new Dimension(250, 136));
+        artwork.setMaximumSize(new Dimension(Integer.MAX_VALUE, 136));
+        artwork.setMinimumSize(new Dimension(180, 136));
+        JLabel image = new JLabel();
+        image.setHorizontalAlignment(SwingConstants.CENTER);
         java.net.URL imageUrl = getClass().getResource(
                 "/com/mycompany/fixit/images/" + item.getImagePath());
         if (imageUrl != null) {
-            javax.swing.ImageIcon source = new javax.swing.ImageIcon(imageUrl);
-            java.awt.Image scaled = source.getImage().getScaledInstance(
-                    112, 88, java.awt.Image.SCALE_SMOOTH);
-            icon.setText("");
-            icon.setIcon(new javax.swing.ImageIcon(scaled));
+            ImageIcon source = new ImageIcon(imageUrl);
+            Image scaled = source.getImage().getScaledInstance(132, 112, Image.SCALE_SMOOTH);
+            image.setIcon(new ImageIcon(scaled));
+        } else {
+            image.setIcon(new CategoryArtwork(item.getCategory(), item.getName()));
         }
-        visual.add(icon, BorderLayout.CENTER);
+        artwork.add(image);
 
+        JLabel name = new JLabel("<html><div style='width:225px'>" + escapeHtml(item.getName()) + "</div></html>");
+        name.setForeground(TEXT);
+        name.setFont(new Font("SansSerif", Font.BOLD, 14));
+        name.setBorder(new EmptyBorder(12, 0, 5, 0));
+
+        JPanel priceLine = new JPanel(new BorderLayout());
+        priceLine.setOpaque(false);
         JLabel price = new JLabel(String.format(java.util.Locale.ROOT, "%.2f SAR", item.getPrice()));
         price.setForeground(NAVY);
         price.setFont(new Font("SansSerif", Font.BOLD, 17));
-        JLabel stock = new JLabel(item.getQuantity() > 0
-                ? item.getQuantity() + " in stock" : "Out of stock");
-        stock.setForeground(item.getQuantity() > 0 ? new Color(40, 137, 89) : new Color(190, 65, 65));
-        stock.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        JLabel qtyLabel = new JLabel(item.getQuantity() + " available");
+        qtyLabel.setForeground(MUTED);
+        qtyLabel.setFont(new Font("SansSerif", Font.PLAIN, 9));
+        priceLine.add(price, BorderLayout.WEST);
+        priceLine.add(qtyLabel, BorderLayout.EAST);
 
-        JPanel purchase = new JPanel(new BorderLayout(8, 0));
+        JPanel purchase = new JPanel(new BorderLayout(9, 0));
         purchase.setOpaque(false);
         JSpinner quantity = new JSpinner(new SpinnerNumberModel(1, 1,
                 Math.max(1, item.getQuantity()), 1));
-        quantity.setPreferredSize(new Dimension(62, 34));
-        JButton add = new JButton("Add to cart");
-        add.setBackground(MUSTARD);
-        add.setForeground(NAVY);
-        add.setFont(new Font("SansSerif", Font.BOLD, 11));
+        quantity.setPreferredSize(new Dimension(57, 36));
+        quantity.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        JButton add = new JButton("Add to cart  +");
+        add.setBackground(NAVY);
+        add.setForeground(WHITE);
+        add.setFont(new Font("SansSerif", Font.BOLD, 10));
         add.setFocusPainted(false);
+        add.setBorder(new EmptyBorder(10, 9, 10, 9));
+        add.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         add.setEnabled(item.getQuantity() > 0);
-        add.addActionListener(e -> {
-            int added = cart.addItem(item, (Integer) quantity.getValue());
-            if (added > 0) {
-                JOptionPane.showMessageDialog(this, added + " item(s) added to your cart.",
-                        "Added to cart", JOptionPane.INFORMATION_MESSAGE);
-            } else {
-                JOptionPane.showMessageDialog(this, "This quantity is no longer available.",
-                        "Stock updated", JOptionPane.WARNING_MESSAGE);
+        add.addMouseListener(new MouseAdapter() {
+            @Override public void mouseEntered(MouseEvent e) {
+                if (add.isEnabled()) add.setBackground(NAVY_2);
             }
+            @Override public void mouseExited(MouseEvent e) { add.setBackground(NAVY); }
+        });
+        add.addActionListener(e -> {
+            int amount = cart.addItem(item, (Integer) quantity.getValue());
+            if (amount > 0) showToast(amount + " × " + item.getName() + " added to your cart");
+            else showToast("The requested quantity is no longer available");
         });
         purchase.add(quantity, BorderLayout.WEST);
         purchase.add(add, BorderLayout.CENTER);
 
-        card.add(category);
-        card.add(name);
-        card.add(visual);
-        card.add(Box.createVerticalStrut(12));
-        card.add(price);
+        card.add(topLine);
+        card.add(Box.createVerticalStrut(10));
+        card.add(artwork);
         card.add(Box.createVerticalStrut(4));
-        card.add(stock);
+        card.add(name);
+        card.add(priceLine);
+        card.add(Box.createVerticalGlue());
         card.add(Box.createVerticalStrut(12));
         card.add(purchase);
+        attachHover(card);
         return card;
+    }
+
+    private void attachHover(Component component) {
+        if (component instanceof ProductCard card) {
+            card.addMouseListener(new MouseAdapter() {
+                @Override public void mouseEntered(MouseEvent e) { card.setHovered(true); }
+                @Override public void mouseExited(MouseEvent e) { card.setHovered(false); }
+            });
+        }
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) attachHover(child);
+        }
+    }
+
+    private void showToast(String message) {
+        toast.setText("✓  " + message);
+        if (toastTimer != null) toastTimer.stop();
+        toastTimer = new Timer(3200, e -> toast.setText(" "));
+        toastTimer.setRepeats(false);
+        toastTimer.start();
     }
 
     private String escapeHtml(String value) {
@@ -366,11 +546,20 @@ public class ProfessionalBrowseFrame extends JFrame {
                 .replace(">", "&gt;").replace("\"", "&quot;");
     }
 
+    @Override public void cartChanged(String note) {
+        SwingUtilities.invokeLater(() -> {
+            int count = 0;
+            for (Cart.Line line : cart.getLines()) count += line.getQuantity();
+            cartCount.setText(count > 99 ? "99+" : String.valueOf(count));
+            if (note != null && !note.isBlank()) showToast(note);
+        });
+    }
+
     private void openCart() {
         if (cartFrame == null || !cartFrame.isDisplayable()) {
             cartFrame = new CartFrame(cart, out, username, new CartFrame.OrderReplyCallback() {
                 @Override public void onOrderOk(String orderId) { requestOrderHistory(); }
-                @Override public void onOrderFail(String reason) { }
+                @Override public void onOrderFail(String reason) { showToast(reason); }
             });
         }
         cartFrame.setVisible(true);
@@ -388,9 +577,7 @@ public class ProfessionalBrowseFrame extends JFrame {
 
     private void requestOrderHistory() {
         if (out != null) {
-            synchronized (out) {
-                out.println("GET_ORDERS");
-            }
+            synchronized (out) { out.println("GET_ORDERS"); }
         }
     }
 
@@ -404,44 +591,37 @@ public class ProfessionalBrowseFrame extends JFrame {
                         cart.onStockUpdate(fresh);
                         SwingUtilities.invokeLater(() -> {
                             items = fresh;
-                            renderProducts();
+                            renderProducts(true);
                         });
                     } else if (line.startsWith("ORDER_OK:")) {
                         String orderId = line.substring("ORDER_OK:".length());
                         SwingUtilities.invokeLater(() -> {
-                            if (cartFrame != null && cartFrame.isDisplayable()) {
-                                cartFrame.onOrderOk(orderId);
-                            }
+                            if (cartFrame != null && cartFrame.isDisplayable()) cartFrame.onOrderOk(orderId);
+                            showToast("Order confirmed: " + orderId);
                             requestOrderHistory();
                         });
                     } else if (line.startsWith("ORDER_FAIL:")) {
                         String reason = line.substring("ORDER_FAIL:".length());
                         SwingUtilities.invokeLater(() -> {
-                            if (cartFrame != null && cartFrame.isDisplayable()) {
-                                cartFrame.onOrderFail(reason);
-                            } else {
-                                JOptionPane.showMessageDialog(this, reason,
-                                        "Order could not be placed", JOptionPane.WARNING_MESSAGE);
-                            }
+                            if (cartFrame != null && cartFrame.isDisplayable()) cartFrame.onOrderFail(reason);
+                            else showToast("Order failed: " + reason);
                         });
                     } else if (line.startsWith("CANCEL_OK:")) {
                         String id = line.substring("CANCEL_OK:".length());
                         SwingUtilities.invokeLater(() -> {
-                            JOptionPane.showMessageDialog(this, "Order cancelled: " + id);
+                            showToast("Order cancelled: " + id);
                             requestOrderHistory();
                         });
                     } else if (line.startsWith("CANCEL_FAIL:")) {
                         String reason = line.substring("CANCEL_FAIL:".length());
-                        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
-                                reason, "Cancellation failed", JOptionPane.WARNING_MESSAGE));
+                        SwingUtilities.invokeLater(() -> showToast("Cancellation failed: " + reason));
                     } else if (line.startsWith("ORDER_HISTORY:")) {
                         List<Order> freshOrders = new ArrayList<>();
                         String body = line.substring("ORDER_HISTORY:".length());
                         for (String part : body.split(";")) {
                             if (!part.isBlank()) {
-                                try {
-                                    freshOrders.add(Order.fromProtocol(part));
-                                } catch (RuntimeException malformed) {
+                                try { freshOrders.add(Order.fromProtocol(part)); }
+                                catch (RuntimeException malformed) {
                                     System.err.println("Ignored malformed order-history record.");
                                 }
                             }
@@ -454,17 +634,14 @@ public class ProfessionalBrowseFrame extends JFrame {
                             }
                         });
                     } else if (line.startsWith("STATUS:")) {
-                        String statusMessage = line.substring("STATUS:".length());
                         SwingUtilities.invokeLater(() -> {
-                            connectionStatus.setText("● " + statusMessage);
-                            connectionStatus.setForeground(new Color(255, 190, 100));
+                            connectionStatus.setText("●  " + line.substring("STATUS:".length()));
+                            connectionStatus.setForeground(GOLD);
                         });
                     }
                 }
                 showDisconnected();
-            } catch (IOException e) {
-                showDisconnected();
-            }
+            } catch (IOException ex) { showDisconnected(); }
         }, "fixit-server-listener");
         listener.setDaemon(true);
         listener.start();
@@ -473,11 +650,127 @@ public class ProfessionalBrowseFrame extends JFrame {
     private void showDisconnected() {
         SwingUtilities.invokeLater(() -> {
             if (!isDisplayable()) return;
-            connectionStatus.setText("● Disconnected");
-            connectionStatus.setForeground(new Color(255, 170, 150));
-            JOptionPane.showMessageDialog(this,
-                    "The connection to the FixIT server was lost. Please reconnect.",
-                    "Connection lost", JOptionPane.WARNING_MESSAGE);
+            connectionStatus.setText("●  Disconnected");
+            connectionStatus.setForeground(new Color(255, 160, 150));
+            showToast("Server connection lost. Please reconnect.");
         });
+    }
+
+    /** Dark gradient hero with a restrained decorative tool-inspired motif. */
+    private static final class HeroPanel extends JPanel {
+        HeroPanel() { setOpaque(false); }
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth(), h = getHeight();
+            g.setPaint(new GradientPaint(0, 0, NAVY, w, h, NAVY_2));
+            g.fill(new RoundRectangle2D.Float(0, 0, w, h, 22, 22));
+            g.setColor(new Color(255, 255, 255, 12));
+            for (int i = 0; i < 5; i++) {
+                int d = 80 + i * 42;
+                g.drawOval(w - 235 - i * 20, h / 2 - d / 2, d, d);
+            }
+            g.setColor(new Color(245, 174, 55, 24));
+            g.fillOval(w - 190, h / 2 - 58, 116, 116);
+            g.setColor(new Color(245, 174, 55, 100));
+            g.setStroke(new BasicStroke(1.4f));
+            g.drawOval(w - 190, h / 2 - 58, 116, 116);
+            g.setColor(new Color(255, 255, 255, 225));
+            g.setFont(new Font("SansSerif", Font.BOLD, 12));
+            g.drawString("FIX", w - 155, h / 2 - 3);
+            g.setColor(new Color(245, 174, 55));
+            g.setFont(new Font("SansSerif", Font.BOLD, 8));
+            g.drawString("BUILD  •  RESTORE", w - 168, h / 2 + 15);
+            g.dispose();
+            super.paintComponent(graphics);
+        }
+    }
+
+    /** Rounded white card with subtle shadow, hover lift illusion and fade-in. */
+    private static final class ProductCard extends JPanel {
+        private float alpha = 0.12f;
+        private boolean hovered;
+        private final Timer entrance;
+
+        ProductCard(boolean animate, int index) {
+            setOpaque(false);
+            entrance = new Timer(18, e -> {
+                alpha = Math.min(1f, alpha + 0.14f);
+                repaint();
+                if (alpha >= 1f) entranceStop();
+            });
+            if (animate) {
+                entrance.setInitialDelay(Math.min(index * 45, 360));
+                entrance.start();
+            } else {
+                alpha = 1f;
+            }
+        }
+
+        private void entranceStop() { entrance.stop(); }
+
+        void setHovered(boolean value) {
+            hovered = value;
+            repaint();
+        }
+
+        @Override public void paint(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setComposite(AlphaComposite.SrcOver.derive(alpha));
+            super.paint(g);
+            g.dispose();
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int lift = hovered ? 3 : 0;
+            g.setColor(new Color(20, 34, 48, hovered ? 28 : 13));
+            g.fillRoundRect(1, 5 - lift, getWidth() - 3, getHeight() - 7, 17, 17);
+            g.setColor(WHITE);
+            g.fillRoundRect(1, 1 - lift, getWidth() - 3, getHeight() - 8, 17, 17);
+            g.setColor(hovered ? new Color(238, 194, 116) : LINE);
+            g.setStroke(new BasicStroke(hovered ? 1.35f : 1f));
+            g.drawRoundRect(1, 1 - lift, getWidth() - 3, getHeight() - 8, 17, 17);
+            g.dispose();
+            super.paintComponent(graphics);
+        }
+    }
+
+    /** Lightweight generated artwork for products without dedicated image assets. */
+    private static final class CategoryArtwork implements Icon {
+        private final String category;
+        private final String name;
+        CategoryArtwork(String category, String name) {
+            this.category = category;
+            this.name = name;
+        }
+        @Override public int getIconWidth() { return 112; }
+        @Override public int getIconHeight() { return 96; }
+        @Override public void paintIcon(Component c, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(new Color(230, 235, 239));
+            g.fillOval(x + 13, y + 8, 86, 78);
+            g.setColor(new Color(245, 174, 55, 55));
+            g.fillOval(x + 26, y + 19, 60, 56);
+            g.setColor(NAVY_2);
+            g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            if (category.equals(Inventory.CAT_REPAIR)) {
+                g.drawLine(x + 40, y + 65, x + 70, y + 34);
+                g.drawLine(x + 63, y + 29, x + 77, y + 43);
+                g.drawLine(x + 36, y + 60, x + 45, y + 69);
+            } else if (category.equals(Inventory.CAT_NET)) {
+                g.drawRoundRect(x + 34, y + 29, 44, 36, 6, 6);
+                g.drawLine(x + 42, y + 23, x + 42, y + 29);
+                g.drawLine(x + 56, y + 23, x + 56, y + 29);
+                g.drawLine(x + 70, y + 23, x + 70, y + 29);
+            } else {
+                g.drawRoundRect(x + 34, y + 29, 44, 36, 6, 6);
+                g.drawLine(x + 45, y + 40, x + 67, y + 40);
+                g.drawLine(x + 45, y + 50, x + 61, y + 50);
+            }
+            g.dispose();
+        }
     }
 }
