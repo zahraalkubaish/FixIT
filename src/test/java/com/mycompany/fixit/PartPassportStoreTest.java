@@ -124,4 +124,17 @@ class PartPassportStoreTest {
         assertTrue(store.repairsForTickets(java.util.Set.of("OTHER-TICKET")).isEmpty());
     }
 
+
+    @Test
+    void duplicateBatchLinkForSameRepairTicketIsRejected() {
+        PartPassportStore store = new PartPassportStore(temp);
+        PartBatch batch = store.createBatch("BAT-LINK-DUP", "Laptop Battery", "",
+                PartBatch.SourceType.AFTERMARKET, PartBatch.QualityTier.STANDARD, "", 30, "tester");
+        store.addTest(PartTest.create(batch.batchId(), "Capacity check", "At least 80%", "95", "%",
+                PartTest.Status.PASS, "tester", ""), "tester");
+        store.linkRepair("TK-DUP", batch.batchId(), "demo-tech", PartTest.Status.PASS, "", "demo-tech");
+        assertThrows(IllegalArgumentException.class, () ->
+                store.linkRepair("TK-DUP", batch.batchId(), "demo-tech", PartTest.Status.PASS, "", "demo-tech"));
+    }
+
 }
