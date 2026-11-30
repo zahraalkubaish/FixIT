@@ -28,6 +28,13 @@ class PartPassportStoreTest {
     }
 
     @Test
+    void refusesOemLabelWithoutSourceEvidence() {
+        PartPassportStore store = new PartPassportStore(temp);
+        assertThrows(IllegalArgumentException.class, () -> store.createBatch("BAT-OEM", "Battery", "",
+                PartBatch.SourceType.OEM, PartBatch.QualityTier.PREMIUM, "", 30, "tester"));
+    }
+
+    @Test
     void recordsHonestTestStatusAndPersistsIt() {
         PartPassportStore store = new PartPassportStore(temp);
         PartBatch batch = store.createBatch("BAT-TEST", "Screen", "", PartBatch.SourceType.UNKNOWN,
