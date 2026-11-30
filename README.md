@@ -47,15 +47,19 @@ Part Passport gives each tracked repair-part batch a separate record. Source typ
 
 The storefront's **Part Passport** action opens batch management. From there, the demo workflow can:
 - Create a batch with a product name, supplier, source type, quality tier, evidence reference, and warranty duration.
-- Record PASS, FAIL, or NOT_TESTED checks without inventing measured values.
+- Record one result per test type as PASS, FAIL, or NOT_TESTED without inventing measured values.
+- Quarantine a batch with a reason; blocked batches cannot be installed.
 - Generate a random public passport code and a QR code.
-- Link an existing repair ticket to the specific batch installed and record the post-installation test and warranty end date.
+- Link an existing repair ticket owned by the connected demo username to the specific batch installed and record the post-installation test and warranty end date.
+- View linked repair records for the connected demo username's own repair tickets. Installation requires at least one PASS result and no FAIL results.
 
 ### QR access and network limits
 
 The server starts a small Java HTTP viewer on port **2356** by default. The QR points to `http://<server-lan-address>:2356/passport/<random-code>`. The Part Passport window lets the presenter set the server LAN address used in the QR. A phone must be on a network that can reach the server, and the server firewall must allow inbound TCP traffic on port 2356.
 
-This is a **LAN demonstration endpoint**, not a hosted public website. Do not expose it directly to the public internet. The public page contains batch and test details only; it does not publish customer identity, repair-ticket IDs, or private repair notes. The current display-name connection is not verified authentication, so the batch-management controls are an academic-demo workflow, not production-grade role authorization.
+This is a **LAN demonstration endpoint**, not a hosted public website. Do not expose it directly to the public internet. The public page contains batch and test details only; it does not publish customer identity, repair-ticket IDs, supplier names, raw source-evidence references, or private repair notes. A source-evidence reference is shown only as recorded / not provided. The current display-name connection is not verified authentication, so the batch-management controls are an academic-demo workflow, not production-grade role authorization.
+
+Batch quarantine reasons, test events, and repair links are included in the append-style audit history. Duplicate test types per batch are rejected, and duplicate links for the same batch and repair ticket are prevented. Repair-ticket linking and private repair-history retrieval are scoped to the connected demo username's own tickets. This username is still only a display-name identity, not secure authentication.
 
 Batch and passport records are persisted in `data/part-batches.tsv`, `data/part-passports.tsv`, `data/part-tests.tsv`, `data/part-repairs.tsv`, and `data/part-passport-audit.tsv`. Existing product-level inventory remains unchanged in this MVP; batch allocation for retail orders is not yet implemented.
 
