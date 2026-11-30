@@ -135,4 +135,5 @@ class PartPassportStoreTest {
         assertThrows(IllegalArgumentException.class, () ->
                 store.linkRepair("TK-DUP", batch.batchId(), "demo-tech", PartTest.Status.PASS, "", "demo-tech"));
     }
-\n}
+
+}
