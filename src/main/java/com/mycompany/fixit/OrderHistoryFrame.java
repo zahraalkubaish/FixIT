@@ -1,187 +1,175 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
 package com.mycompany.fixit;
 
-import java.io.PrintWriter;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
+import javax.swing.ListSelectionModel;
 
-/**
- *
- * @author dmalw
- */
-public class OrderHistoryFrame extends javax.swing.JFrame {
-    
-private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(OrderHistoryFrame.class.getName());
+/** Order history and owner-bound cancellation requests. */
+public class OrderHistoryFrame extends JFrame {
+    private static final Color NAVY = new Color(36, 52, 71);
+    private static final Color MUSTARD = new Color(245, 166, 35);
+    private static final Color MUTED = new Color(104, 119, 134);
 
-private final javax.swing.DefaultListModel<String> model = new javax.swing.DefaultListModel<>();
- private List<Order> orders = new ArrayList<>();
- 
-private final java.io.PrintWriter out;
-private final String username;
+    private final DefaultListModel<String> model = new DefaultListModel<>();
+    private final JList<String> orderList = new JList<>(model);
+    private List<Order> orders = new ArrayList<>();
+    private final java.io.PrintWriter out;
+    private final String username;
+    private final JLabel statusLabel = new JLabel("Your recent orders appear here.");
 
-public OrderHistoryFrame(List<Order> orders, java.io.PrintWriter out, String username) {
-        this.orders = orders;
+    public OrderHistoryFrame(List<Order> orders, java.io.PrintWriter out, String username) {
+        super("FixIT | Order History");
+        this.orders = new ArrayList<>(orders);
         this.out = out;
         this.username = username;
-        initComponents();          // must run before jList1.setModel(...)
-        jList1.setModel(model);
+        buildInterface();
         rebuildModel();
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setMinimumSize(new Dimension(620, 430));
+        setSize(720, 500);
+        setLocationRelativeTo(null);
     }
 
-    /** Kept for the Form Editor's main(); not used at runtime. */
+    /** Kept for standalone preview from an IDE. */
     public OrderHistoryFrame() {
-        this(new ArrayList<>(), null, null);   // delegate to the 4-arg constructor
+        this(new ArrayList<>(), null, null);
     }
-  private void rebuildModel() {
+
+    private void buildInterface() {
+        setLayout(new BorderLayout());
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(NAVY);
+        header.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
+        JLabel title = new JLabel("Order history");
+        title.setForeground(Color.WHITE);
+        title.setFont(new Font("SansSerif", Font.BOLD, 20));
+        JLabel subtitle = new JLabel("Review your orders and manage eligible cancellations");
+        subtitle.setForeground(new Color(207, 218, 228));
+        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        JPanel headings = new JPanel(new BorderLayout(0, 4));
+        headings.setOpaque(false);
+        headings.add(title, BorderLayout.NORTH);
+        headings.add(subtitle, BorderLayout.SOUTH);
+        header.add(headings, BorderLayout.CENTER);
+
+        orderList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        orderList.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        orderList.setForeground(NAVY);
+        orderList.setFixedCellHeight(42);
+        orderList.setSelectionBackground(new Color(255, 239, 207));
+        orderList.setSelectionForeground(NAVY);
+
+        JPanel center = new JPanel(new BorderLayout(0, 10));
+        center.setBackground(new Color(239, 243, 247));
+        center.setBorder(BorderFactory.createEmptyBorder(18, 20, 12, 20));
+        JScrollPane scroll = new JScrollPane(orderList);
+        scroll.setBorder(BorderFactory.createLineBorder(new Color(222, 229, 236)));
+        center.add(scroll, BorderLayout.CENTER);
+        statusLabel.setForeground(MUTED);
+        statusLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        center.add(statusLabel, BorderLayout.SOUTH);
+
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setBackground(Color.WHITE);
+        footer.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(222, 229, 236)),
+                BorderFactory.createEmptyBorder(12, 20, 14, 20)));
+        JButton cancel = new JButton("Cancel selected order");
+        cancel.setBackground(MUSTARD);
+        cancel.setForeground(NAVY);
+        cancel.setFont(new Font("SansSerif", Font.BOLD, 11));
+        cancel.setFocusPainted(false);
+        cancel.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
+        JButton close = new JButton("Close");
+        close.setBackground(new Color(242, 245, 248));
+        close.setForeground(NAVY);
+        close.setFont(new Font("SansSerif", Font.BOLD, 11));
+        close.setFocusPainted(false);
+        close.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
+
+        JPanel actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
+        actions.setOpaque(false);
+        actions.add(close);
+        actions.add(cancel);
+        footer.add(actions, BorderLayout.EAST);
+
+        close.addActionListener(e -> dispose());
+        cancel.addActionListener(e -> requestCancellation());
+
+        add(header, BorderLayout.NORTH);
+        add(center, BorderLayout.CENTER);
+        add(footer, BorderLayout.SOUTH);
+    }
+
+    private void rebuildModel() {
         model.clear();
-        for (Order o : orders) model.addElement(o.toDisplayString());
+        for (Order order : orders) {
+            model.addElement(order.toDisplayString());
+        }
+        if (orders.isEmpty()) {
+            statusLabel.setText("No orders yet. Your confirmed orders will appear here.");
+        } else {
+            statusLabel.setText(orders.size() + (orders.size() == 1 ? " order" : " orders"));
+        }
     }
 
-    /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
-
-        jScrollPane1 = new javax.swing.JScrollPane();
-        jList1 = new javax.swing.JList<>();
-        Back_Button = new javax.swing.JButton();
-        CancelOrder_Button = new javax.swing.JButton();
-        jLabel1 = new javax.swing.JLabel();
-
-        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setPreferredSize(new java.awt.Dimension(450, 450));
-
-        jScrollPane1.setViewportView(jList1);
-
-        Back_Button.setBackground(new java.awt.Color(47, 62, 78));
-        Back_Button.setFont(new java.awt.Font("Segoe UI Variable", 1, 14)); // NOI18N
-        Back_Button.setForeground(new java.awt.Color(244, 243, 246));
-        Back_Button.setText("Back");
-        Back_Button.addActionListener(this::Back_ButtonActionPerformed);
-
-        CancelOrder_Button.setBackground(new java.awt.Color(245, 166, 35));
-        CancelOrder_Button.setFont(new java.awt.Font("Segoe UI Variable", 1, 14)); // NOI18N
-        CancelOrder_Button.setForeground(new java.awt.Color(47, 62, 78));
-        CancelOrder_Button.setText("Cancel Order");
-        CancelOrder_Button.addActionListener(this::CancelOrder_ButtonActionPerformed);
-
-        jLabel1.setFont(new java.awt.Font("SansSerif", 3, 18)); // NOI18N
-        jLabel1.setForeground(new java.awt.Color(47, 62, 78));
-        jLabel1.setText("Order History");
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addComponent(CancelOrder_Button, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(26, 26, 26)
-                .addComponent(Back_Button, javax.swing.GroupLayout.PREFERRED_SIZE, 100, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(126, 126, 126))
-            .addGroup(layout.createSequentialGroup()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(74, 74, 74)
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 351, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(190, 190, 190)
-                        .addComponent(jLabel1)))
-                .addContainerGap(75, Short.MAX_VALUE))
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addGap(22, 22, 22)
-                .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 55, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 175, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(38, 38, 38)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(CancelOrder_Button, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Back_Button, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(75, Short.MAX_VALUE))
-        );
-
-        pack();
-    }// </editor-fold>//GEN-END:initComponents
-
-    private void Back_ButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Back_ButtonActionPerformed
-dispose();
-    }//GEN-LAST:event_Back_ButtonActionPerformed
-
-    private void CancelOrder_ButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CancelOrder_ButtonActionPerformed
- int idx = jList1.getSelectedIndex();
-        if (idx < 0) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Select an order first.");
+    private void requestCancellation() {
+        int index = orderList.getSelectedIndex();
+        if (index < 0 || index >= orders.size()) {
+            statusLabel.setText("Select an order to continue.");
             return;
         }
         if (out == null || username == null) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Not connected to server.");
+            statusLabel.setText("Not connected to the FixIT server.");
             return;
         }
-        Order selected = orders.get(idx);
-        if ("CANCELLED".equals(selected.getStatus())) {
-            javax.swing.JOptionPane.showMessageDialog(this, "This order is already cancelled.");
+
+        Order selected = orders.get(index);
+        if (!"CONFIRMED".equals(selected.getStatus())) {
+            statusLabel.setText("Only confirmed orders can be cancelled.");
             return;
         }
-               out.println("CANCEL:" + username + "|" + selected.getOrderId());
-        javax.swing.JOptionPane.showMessageDialog(this,
-                "Cancellation request sent for order:\n" + selected.getOrderId());
-    }//GEN-LAST:event_CancelOrder_ButtonActionPerformed
-        public void refreshFromServer(List<Order> freshOrders) {
+
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Cancel order " + selected.getOrderId() + "?",
+                "Confirm cancellation", JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        if (choice != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        synchronized (out) {
+            out.println("CANCEL:" + username + "|" + selected.getOrderId());
+            if (out.checkError()) {
+                statusLabel.setText("Could not send the cancellation request.");
+                return;
+            }
+        }
+        statusLabel.setText("Cancellation request sent. Waiting for server confirmation...");
+    }
+
+    public void refreshFromServer(List<Order> freshOrders) {
         SwingUtilities.invokeLater(() -> {
-            this.orders = freshOrders;
+            this.orders = new ArrayList<>(freshOrders);
             rebuildModel();
         });
     }
-    /**
-     * @param args the command line arguments
-     */
-    public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
-            logger.log(java.util.logging.Level.SEVERE, null, ex);
-        }//<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
-            logger.log(java.util.logging.Level.SEVERE, null, ex);
-        }
-        //</editor-fold>
 
-        /* Create and display the form */
+    public static void main(String[] args) {
         java.awt.EventQueue.invokeLater(() -> new OrderHistoryFrame().setVisible(true));
     }
-
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton Back_Button;
-    private javax.swing.JButton CancelOrder_Button;
-    private javax.swing.JLabel jLabel1;
-    private javax.swing.JList<String> jList1;
-    private javax.swing.JScrollPane jScrollPane1;
-    // End of variables declaration//GEN-END:variables
 }
