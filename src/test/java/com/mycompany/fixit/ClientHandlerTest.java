@@ -42,6 +42,35 @@ class ClientHandlerTest {
         }
     }
 
+
+    @Test
+    void cancellationIsOwnerBoundAndRestoresStockOnlyOnce() throws Exception {
+        Inventory inventory = new Inventory();
+        try (TestConnection connection = new TestConnection(inventory, "alice")) {
+            int before = inventory.findItem("Mouse").getQuantity();
+            connection.out.println("ORDER:alice|Mouse|2");
+            String orderReply = connection.in.readLine();
+            assertTrue(orderReply.startsWith("ORDER_OK:"));
+            String orderId = orderReply.substring("ORDER_OK:".length());
+            connection.in.readLine(); // STOCK
+            connection.in.readLine(); // ORDER_HISTORY
+
+            connection.out.println("CANCEL:bob|" + orderId);
+            assertTrue(connection.in.readLine().startsWith("CANCEL_FAIL:"));
+            assertEquals(before - 2, inventory.findItem("Mouse").getQuantity());
+
+            connection.out.println("CANCEL:alice|" + orderId);
+            assertEquals("CANCEL_OK:" + orderId, connection.in.readLine());
+            assertTrue(connection.in.readLine().startsWith("STOCK:"));
+            assertTrue(connection.in.readLine().startsWith("ORDER_HISTORY:"));
+            assertEquals(before, inventory.findItem("Mouse").getQuantity());
+
+            connection.out.println("CANCEL:alice|" + orderId);
+            assertTrue(connection.in.readLine().startsWith("CANCEL_FAIL:"));
+            assertEquals(before, inventory.findItem("Mouse").getQuantity());
+        }
+    }
+
     private static final class TestConnection implements AutoCloseable {
         private final Socket client;
         private final Thread handlerThread;
