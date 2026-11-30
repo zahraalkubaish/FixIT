@@ -14,13 +14,14 @@
 
 ## Overview
 
-FixIT is a collaborative academic project developed at King Saud University for IT328. It provides a desktop shopping experience for computer parts, networking essentials, and repair accessories. Multiple clients connect to a centralized Java server to browse a shared catalog, place orders, and receive stock updates.
+FixIT is a collaborative academic project developed at King Saud University for IT328. It provides a desktop shopping experience for computer parts, networking essentials, everyday accessories, and dedicated repair and maintenance tools. Multiple clients connect to a centralized Java server to browse a shared catalog, place orders, and receive stock updates.
 
 The project demonstrates Java Swing, TCP socket communication, multithreading, object-oriented design, and concurrent inventory operations.
 
 ## What it includes
 
-- **Modern storefront:** searchable, category-filtered product catalog with dynamic product cards.
+- **Modern storefront:** searchable, category-filtered product catalog with dynamic product cards across computer parts, networking, accessories, and repair tools.
+- **Repair-tool catalog:** precision screwdriver kits, ESD protection, opening tools, multimeters, cable testers, crimping tools, thermal paste, and more.
 - **Live inventory:** stock levels are synchronized from the server and reflected in the storefront and cart.
 - **Shopping cart:** quantity-aware cart with stock validation and order totals.
 - **Order history:** view previous orders and submit cancellation requests.
