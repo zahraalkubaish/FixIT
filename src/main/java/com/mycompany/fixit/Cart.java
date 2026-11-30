@@ -41,7 +41,13 @@ public class Cart {
     private final List<CartListener> listeners = new ArrayList<>();
 
     public void addListener(CartListener l) {
-        synchronized (listeners) { listeners.add(l); }
+        synchronized (listeners) {
+            if (!listeners.contains(l)) listeners.add(l);
+        }
+    }
+
+    public void removeListener(CartListener l) {
+        synchronized (listeners) { listeners.remove(l); }
     }
 
     private void fire(String note) {
