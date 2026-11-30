@@ -25,10 +25,8 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.JSpinner;
-import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 
 /**
@@ -305,6 +303,15 @@ public class ProfessionalBrowseFrame extends JFrame {
         JLabel icon = new JLabel("FIXIT", JLabel.CENTER);
         icon.setForeground(new Color(176, 188, 199));
         icon.setFont(new Font("SansSerif", Font.BOLD, 25));
+        java.net.URL imageUrl = getClass().getResource(
+                "/com/mycompany/fixit/images/" + item.getImagePath());
+        if (imageUrl != null) {
+            javax.swing.ImageIcon source = new javax.swing.ImageIcon(imageUrl);
+            java.awt.Image scaled = source.getImage().getScaledInstance(
+                    112, 88, java.awt.Image.SCALE_SMOOTH);
+            icon.setText("");
+            icon.setIcon(new javax.swing.ImageIcon(scaled));
+        }
         visual.add(icon, BorderLayout.CENTER);
 
         JLabel price = new JLabel(String.format(java.util.Locale.ROOT, "%.2f SAR", item.getPrice()));
@@ -444,8 +451,9 @@ public class ProfessionalBrowseFrame extends JFrame {
                             }
                         });
                     } else if (line.startsWith("STATUS:")) {
+                        String statusMessage = line.substring("STATUS:".length());
                         SwingUtilities.invokeLater(() -> {
-                            connectionStatus.setText("● " + line.substring("STATUS:".length()));
+                            connectionStatus.setText("● " + statusMessage);
                             connectionStatus.setForeground(new Color(255, 190, 100));
                         });
                     }
