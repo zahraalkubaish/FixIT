@@ -34,6 +34,7 @@ public final class PartPassportFrame extends JFrame {
     private static final java.awt.Color GOLD = new java.awt.Color(245, 166, 35);
     private final PrintWriter out;
     private final String defaultHost;
+    private final int passportPort;
     private final JTextField hostField;
     private final DefaultListModel<BatchRow> model = new DefaultListModel<>();
     private final JList<BatchRow> batchList = new JList<>(model);
@@ -43,6 +44,7 @@ public final class PartPassportFrame extends JFrame {
         super("FixIT | Part Passport");
         this.out = out;
         this.defaultHost = host == null || host.isBlank() ? "127.0.0.1" : host;
+        this.passportPort = port;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setMinimumSize(new Dimension(760, 560));
         setSize(900, 650);
@@ -221,8 +223,7 @@ public final class PartPassportFrame extends JFrame {
             String host = hostField.getText().trim();
             if (host.isBlank()) host = defaultHost;
             if (host.contains(":") && !host.startsWith("[")) host = "[" + host + "]";
-            int port = Integer.getInteger("fixit.passport.port", 2356);
-            String url = "http://" + host + ":" + port + "/passport/" + code;
+            String url = "http://" + host + ":" + passportPort + "/passport/" + code;
             BitMatrix matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 280, 280);
             BufferedImage image = MatrixToImageWriter.toBufferedImage(matrix);
             JLabel qr = new JLabel(new ImageIcon(image));
