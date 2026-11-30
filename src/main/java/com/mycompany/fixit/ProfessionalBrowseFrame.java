@@ -57,7 +57,7 @@ public class ProfessionalBrowseFrame extends JFrame {
     private final JTextField searchField = new JTextField();
     private final JComboBox<String> categoryFilter =
             new JComboBox<>(new String[]{"All products", Inventory.CAT_PARTS,
-                Inventory.CAT_NET, Inventory.CAT_ACC});
+                Inventory.CAT_NET, Inventory.CAT_ACC, Inventory.CAT_REPAIR});
     private final JLabel resultCount = new JLabel();
     private final JLabel connectionStatus = new JLabel("● Connected");
 
@@ -142,6 +142,7 @@ public class ProfessionalBrowseFrame extends JFrame {
         addCategoryButton(sidebar, Inventory.CAT_PARTS);
         addCategoryButton(sidebar, Inventory.CAT_NET);
         addCategoryButton(sidebar, Inventory.CAT_ACC);
+        addCategoryButton(sidebar, Inventory.CAT_REPAIR);
         sidebar.add(Box.createVerticalStrut(28));
 
         JLabel supportTitle = new JLabel("YOUR ACCOUNT");
@@ -300,7 +301,9 @@ public class ProfessionalBrowseFrame extends JFrame {
         visual.setBackground(new Color(246, 248, 250));
         visual.setPreferredSize(new Dimension(280, 104));
         visual.setMaximumSize(new Dimension(Integer.MAX_VALUE, 104));
-        JLabel icon = new JLabel("FIXIT", JLabel.CENTER);
+        String fallbackIcon = Inventory.CAT_REPAIR.equals(item.getCategory()) ? "🔧"
+                : Inventory.CAT_NET.equals(item.getCategory()) ? "⌁" : "◈";
+        JLabel icon = new JLabel(fallbackIcon, JLabel.CENTER);
         icon.setForeground(new Color(176, 188, 199));
         icon.setFont(new Font("SansSerif", Font.BOLD, 25));
         java.net.URL imageUrl = getClass().getResource(
