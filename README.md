@@ -20,10 +20,10 @@ The project demonstrates Java Swing, TCP socket communication, multithreading, o
 
 ## What it includes
 
-- **Modern storefront:** searchable, category-filtered product catalog with dynamic product cards across computer parts, networking, accessories, and repair tools.
+- **Premium desktop experience:** redesigned welcome screen and storefront with a dark navy/gold brand system, editorial hero, searchable catalog, active category navigation, refined product cards, and subtle motion.
 - **Repair-tool catalog:** precision screwdriver kits, ESD protection, opening tools, multimeters, cable testers, crimping tools, thermal paste, and more.
 - **Live inventory:** stock levels are synchronized from the server and reflected in the storefront and cart.
-- **Shopping cart:** quantity-aware cart with stock validation and order totals.
+- **Shopping cart:** quantity-aware cart with stock validation, live cart count, non-blocking add-to-cart feedback, and order totals.
 - **Order history:** view previous orders and submit cancellation requests.
 - **Server connection:** configurable server host and port.
 - **Concurrent server:** bounded client-handler pool and shared inventory.
