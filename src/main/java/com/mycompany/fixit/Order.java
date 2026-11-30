@@ -49,7 +49,7 @@ public class Order {
     private final String username;
     private final long timestampMillis;
     private final List<Line> lines;
-    private String status;   // "CONFIRMED" or "CANCELLED"
+    private volatile String status;   // "CONFIRMED" or "CANCELLED"
 
     public Order(String orderId, String username, long timestampMillis, List<Line> lines, String status) {
         this.orderId = orderId;
