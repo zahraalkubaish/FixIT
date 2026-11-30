@@ -28,6 +28,8 @@ public class ClientHandler implements Runnable {
             new ConcurrentHashMap<>();
     private static final RepairTicketStore ticketStore =
             new RepairTicketStore(Path.of("data", "repair-tickets.tsv"));
+    private static final PartPassportStore partPassportStore =
+            new PartPassportStore(Path.of("data"));
 
     public volatile PrintWriter out;
     private BufferedReader in;
@@ -38,6 +40,8 @@ public class ClientHandler implements Runnable {
         this.clientsList = clientsList;
         this.inventory = inventory;
     }
+
+    public static PartPassportStore partPassportStore() { return partPassportStore; }
 
     public String getUsername() {
         return username;
@@ -74,6 +78,16 @@ public class ClientHandler implements Runnable {
                     handleCreateTicket(request.substring("TICKET_CREATE:".length()));
                 } else if (request.equals("GET_TICKETS")) {
                     sendRepairTickets();
+                } else if (request.equals("PART_BATCH_LIST")) {
+                    sendPartBatches();
+                } else if (request.startsWith("PART_BATCH_CREATE:")) {
+                    createPartBatch(request.substring("PART_BATCH_CREATE:".length()));
+                } else if (request.startsWith("PART_TEST_ADD:")) {
+                    addPartTest(request.substring("PART_TEST_ADD:".length()));
+                } else if (request.startsWith("PART_PASSPORT_FOR_BATCH:")) {
+                    sendPassportCode(request.substring("PART_PASSPORT_FOR_BATCH:".length()).trim());
+                } else if (request.startsWith("PART_REPAIR_LINK:")) {
+                    linkPartRepair(request.substring("PART_REPAIR_LINK:".length()));
                 } else {
                     send("STATUS:UNKNOWN_COMMAND");
                 }
@@ -305,6 +319,75 @@ public class ClientHandler implements Runnable {
                     Protocol.enc(ticket.getCreatedAt().toString())));
         }
         send(body.toString());
+    }
+
+
+    private void createPartBatch(String payload) {
+        String[] f = payload.split("\\|", -1);
+        if (f.length != 7) { send("PART_FAIL:Invalid batch details."); return; }
+        try {
+            PartBatch batch = partPassportStore.createBatch(
+                    Protocol.dec(f[0]), Protocol.dec(f[1]), Protocol.dec(f[2]),
+                    PartBatch.SourceType.valueOf(Protocol.dec(f[3])),
+                    PartBatch.QualityTier.valueOf(Protocol.dec(f[4])),
+                    Protocol.dec(f[5]), Integer.parseInt(Protocol.dec(f[6])), username);
+            send("PART_OK:Batch created:" + Protocol.enc(batch.batchCode()));
+            sendPartBatches();
+        } catch (RuntimeException ex) {
+            send("PART_FAIL:" + Protocol.enc(ex.getMessage() == null ? "Could not create batch." : ex.getMessage()));
+        }
+    }
+
+    private void sendPartBatches() {
+        StringBuilder body = new StringBuilder("PART_BATCHES:");
+        boolean first = true;
+        for (PartBatch b : partPassportStore.allBatches()) {
+            if (!first) body.append(';');
+            first = false;
+            String code = partPassportStore.passportForBatch(b.batchId()).map(PartPassport::publicCode).orElse("");
+            body.append(String.join("~", Protocol.enc(b.batchId()), Protocol.enc(b.batchCode()),
+                    Protocol.enc(b.productName()), Protocol.enc(b.supplierName()), b.sourceType().name(),
+                    b.qualityTier().name(), String.valueOf(b.warrantyDays()), Protocol.enc(code),
+                    String.valueOf(b.blocked())));
+        }
+        send(body.toString());
+    }
+
+    private void addPartTest(String payload) {
+        String[] f = payload.split("\\|", -1);
+        if (f.length != 7) { send("PART_FAIL:Invalid test details."); return; }
+        try {
+            PartTest test = PartTest.create(Protocol.dec(f[0]), Protocol.dec(f[1]),
+                    Protocol.dec(f[2]), Protocol.dec(f[3]), Protocol.dec(f[4]),
+                    PartTest.Status.valueOf(Protocol.dec(f[5])), username, Protocol.dec(f[6]));
+            partPassportStore.addTest(test, username);
+            send("PART_OK:Test record saved.");
+            sendPartBatches();
+        } catch (RuntimeException ex) {
+            send("PART_FAIL:" + Protocol.enc(ex.getMessage() == null ? "Could not save test." : ex.getMessage()));
+        }
+    }
+
+    private void sendPassportCode(String batchId) {
+        String code = partPassportStore.passportForBatch(Protocol.dec(batchId))
+                .map(PartPassport::publicCode).orElse("");
+        if (code.isBlank()) send("PART_FAIL:Passport not found.");
+        else send("PART_PASSPORT_CODE:" + Protocol.enc(code));
+    }
+
+    private void linkPartRepair(String payload) {
+        String[] f = payload.split("\\|", -1);
+        if (f.length != 4) { send("PART_FAIL:Invalid repair link details."); return; }
+        try {
+            String ticketId = Protocol.dec(f[0]);
+            boolean exists = ticketStore.exists(ticketId);
+            if (!exists) throw new IllegalArgumentException("Repair ticket not found.");
+            PartRepairRecord record = partPassportStore.linkRepair(ticketId, Protocol.dec(f[1]),
+                    username, PartTest.Status.valueOf(Protocol.dec(f[2])), Protocol.dec(f[3]), username);
+            send("PART_OK:Repair linked:" + Protocol.enc(record.recordId()));
+        } catch (RuntimeException ex) {
+            send("PART_FAIL:" + Protocol.enc(ex.getMessage() == null ? "Could not link repair." : ex.getMessage()));
+        }
     }
 
     private void sendOrderHistory() {

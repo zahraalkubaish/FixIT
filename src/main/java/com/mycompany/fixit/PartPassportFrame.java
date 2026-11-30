@@ -1,0 +1,251 @@
+package com.mycompany.fixit;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.client.j2se.MatrixToImageWriter;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.awt.image.BufferedImage;
+import java.io.PrintWriter;
+import java.net.InetAddress;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.border.EmptyBorder;
+
+/** Client UI for batch management, testing, repair linking, and QR passport access. */
+public final class PartPassportFrame extends JFrame {
+    private static final java.awt.Color NAVY = new java.awt.Color(36, 52, 71);
+    private static final java.awt.Color GOLD = new java.awt.Color(245, 166, 35);
+    private final PrintWriter out;
+    private final String defaultHost;
+    private final int passportPort;
+    private final JTextField hostField;
+    private final DefaultListModel<BatchRow> model = new DefaultListModel<>();
+    private final JList<BatchRow> batchList = new JList<>(model);
+    private final List<BatchRow> batches = new ArrayList<>();
+
+    public PartPassportFrame(PrintWriter out, String host, int port) {
+        super("FixIT | Part Passport");
+        this.out = out;
+        this.defaultHost = host == null || host.isBlank() ? "127.0.0.1" : host;
+        this.passportPort = port;
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setMinimumSize(new Dimension(760, 560));
+        setSize(900, 650);
+        setLocationRelativeTo(null);
+        hostField = new JTextField(this.defaultHost, 18);
+        build(port);
+        requestBatches();
+    }
+
+    private void build(int port) {
+        JPanel root = new JPanel(new BorderLayout(12, 12));
+        root.setBackground(new java.awt.Color(246, 247, 249));
+        root.setBorder(new EmptyBorder(22, 24, 22, 24));
+        JLabel title = new JLabel("Part Passport");
+        title.setForeground(NAVY);
+        title.setFont(title.getFont().deriveFont(java.awt.Font.BOLD, 27f));
+        JLabel subtitle = new JLabel("Trace each repair part by batch, source, quality, tests, and warranty.");
+        subtitle.setForeground(new java.awt.Color(102, 116, 130));
+        JPanel heading = new JPanel(new GridLayout(0, 1, 0, 5));
+        heading.setOpaque(false);
+        heading.add(title);
+        heading.add(subtitle);
+        JPanel host = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        host.setOpaque(false);
+        host.add(new JLabel("Server LAN address for QR:"));
+        host.add(hostField);
+        host.add(new JLabel("HTTP port " + port));
+        heading.add(host);
+        root.add(heading, BorderLayout.NORTH);
+
+        batchList.setFont(batchList.getFont().deriveFont(13f));
+        batchList.setFixedCellHeight(54);
+        batchList.setBorder(new EmptyBorder(8, 8, 8, 8));
+        root.add(new JScrollPane(batchList), BorderLayout.CENTER);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        actions.setOpaque(false);
+        JButton refresh = button("Refresh");
+        refresh.addActionListener(e -> requestBatches());
+        JButton create = button("Create batch");
+        create.addActionListener(e -> createBatch());
+        JButton test = button("Record test");
+        test.addActionListener(e -> addTest());
+        JButton passport = button("View QR passport");
+        passport.addActionListener(e -> requestPassport());
+        JButton repair = button("Link to repair");
+        repair.addActionListener(e -> linkRepair());
+        actions.add(refresh); actions.add(create); actions.add(test); actions.add(passport); actions.add(repair);
+        root.add(actions, BorderLayout.SOUTH);
+        setContentPane(root);
+    }
+
+    private JButton button(String text) {
+        JButton b = new JButton(text);
+        b.setBackground(NAVY);
+        b.setForeground(java.awt.Color.WHITE);
+        b.setFocusPainted(false);
+        b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(NAVY),
+                new EmptyBorder(9, 13, 9, 13)));
+        return b;
+    }
+
+    private void requestBatches() { send("PART_BATCH_LIST"); }
+    private void send(String line) { synchronized (out) { out.println(line); } }
+
+    private void createBatch() {
+        JTextField code = new JTextField();
+        JTextField product = new JTextField();
+        JTextField supplier = new JTextField();
+        JComboBox<PartBatch.SourceType> source = new JComboBox<>(PartBatch.SourceType.values());
+        JComboBox<PartBatch.QualityTier> quality = new JComboBox<>(PartBatch.QualityTier.values());
+        JTextField evidence = new JTextField();
+        JTextField warranty = new JTextField("30");
+        JPanel form = form(new String[]{"Batch code", "Product name", "Supplier", "Source type",
+                "Quality grade", "Source evidence reference", "Warranty (days)"},
+                new java.awt.Component[]{code, product, supplier, source, quality, evidence, warranty});
+        if (JOptionPane.showConfirmDialog(this, form, "Create part batch",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+        try {
+            int days = Integer.parseInt(warranty.getText().trim());
+            if (days < 0 || days > 3650 || code.getText().isBlank() || product.getText().isBlank())
+                throw new IllegalArgumentException();
+            send("PART_BATCH_CREATE:" + join(code.getText(), product.getText(), supplier.getText(),
+                    source.getSelectedItem().toString(), quality.getSelectedItem().toString(),
+                    evidence.getText(), String.valueOf(days)));
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Enter a batch code, product name, and valid warranty duration.",
+                    "Invalid batch", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void addTest() {
+        BatchRow row = selected();
+        if (row == null) return;
+        JTextField type = new JTextField("Visual inspection");
+        JTextField expected = new JTextField();
+        JTextField measured = new JTextField();
+        JTextField unit = new JTextField();
+        JComboBox<PartTest.Status> status = new JComboBox<>(PartTest.Status.values());
+        JTextField notes = new JTextField();
+        JPanel form = form(new String[]{"Test type", "Expected criteria", "Measured value (optional)",
+                "Unit (optional)", "Result", "Notes"},
+                new java.awt.Component[]{type, expected, measured, unit, status, notes});
+        if (JOptionPane.showConfirmDialog(this, form, "Record batch test",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+        send("PART_TEST_ADD:" + join(row.id, type.getText(), expected.getText(), measured.getText(),
+                unit.getText(), status.getSelectedItem().toString(), notes.getText()));
+    }
+
+    private void requestPassport() {
+        BatchRow row = selected();
+        if (row != null) send("PART_PASSPORT_FOR_BATCH:" + Protocol.enc(row.id));
+    }
+
+    private void linkRepair() {
+        BatchRow row = selected();
+        if (row == null) return;
+        JTextField ticket = new JTextField();
+        JComboBox<PartTest.Status> status = new JComboBox<>(PartTest.Status.values());
+        JTextField notes = new JTextField();
+        JPanel form = form(new String[]{"Existing repair ticket ID", "Post-installation test", "Notes"},
+                new java.awt.Component[]{ticket, status, notes});
+        if (JOptionPane.showConfirmDialog(this, form, "Link batch to repair",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+        send("PART_REPAIR_LINK:" + join(ticket.getText(), row.id, status.getSelectedItem().toString(), notes.getText()));
+    }
+
+    private JPanel form(String[] labels, java.awt.Component[] fields) {
+        JPanel panel = new JPanel(new GridLayout(labels.length, 2, 8, 8));
+        for (int i = 0; i < labels.length; i++) {
+            panel.add(new JLabel(labels[i])); panel.add(fields[i]);
+        }
+        return panel;
+    }
+    private String join(String... values) {
+        return java.util.Arrays.stream(values).map(Protocol::enc).collect(java.util.stream.Collectors.joining("|"));
+    }
+    private BatchRow selected() {
+        BatchRow row = batchList.getSelectedValue();
+        if (row == null) JOptionPane.showMessageDialog(this, "Select a batch first.");
+        return row;
+    }
+
+    public void onServerMessage(String line) {
+        javax.swing.SwingUtilities.invokeLater(() -> processServerMessage(line));
+    }
+
+    private void processServerMessage(String line) {
+        if (line.startsWith("PART_BATCHES:")) {
+            String body = line.substring("PART_BATCHES:".length());
+            batches.clear(); model.clear();
+            for (String record : body.split(";")) {
+                if (record.isBlank()) continue;
+                String[] f = record.split("~", -1);
+                if (f.length != 9) continue;
+                try {
+                    BatchRow row = new BatchRow(Protocol.dec(f[0]), Protocol.dec(f[1]), Protocol.dec(f[2]),
+                            Protocol.dec(f[3]), f[4], f[5], Integer.parseInt(f[6]), Protocol.dec(f[7]), Boolean.parseBoolean(f[8]));
+                    batches.add(row); model.addElement(row);
+                } catch (RuntimeException ignored) { }
+            }
+        } else if (line.startsWith("PART_PASSPORT_CODE:")) {
+            showQr(Protocol.dec(line.substring("PART_PASSPORT_CODE:".length())));
+        } else if (line.startsWith("PART_OK:")) {
+            JOptionPane.showMessageDialog(this, line.substring("PART_OK:".length()).replace(':', ' '),
+                    "Part Passport", JOptionPane.INFORMATION_MESSAGE);
+        } else if (line.startsWith("PART_FAIL:")) {
+            String reason = line.substring("PART_FAIL:".length());
+            try { reason = Protocol.dec(reason); } catch (RuntimeException ignored) { }
+            JOptionPane.showMessageDialog(this, reason, "Part Passport", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void showQr(String code) {
+        try {
+            String host = hostField.getText().trim();
+            if (host.isBlank()) host = defaultHost;
+            if (host.contains(":") && !host.startsWith("[")) host = "[" + host + "]";
+            String url = "http://" + host + ":" + passportPort + "/passport/" + code;
+            BitMatrix matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 280, 280);
+            BufferedImage image = MatrixToImageWriter.toBufferedImage(matrix);
+            JLabel qr = new JLabel(new ImageIcon(image));
+            qr.setHorizontalAlignment(SwingConstants.CENTER);
+            JPanel panel = new JPanel(new BorderLayout(8, 8));
+            panel.add(qr, BorderLayout.CENTER);
+            JTextField link = new JTextField(url);
+            link.setEditable(false);
+            panel.add(link, BorderLayout.SOUTH);
+            JOptionPane.showMessageDialog(this, panel, "Scan to view Part Passport",
+                    JOptionPane.PLAIN_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Could not generate QR code: " + ex.getMessage(),
+                    "QR error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private record BatchRow(String id, String code, String product, String supplier, String source,
+                            String quality, int warrantyDays, String publicCode, boolean blocked) {
+        @Override public String toString() {
+            return code + "  •  " + product + "  |  " + source + " / " + quality
+                    + "  |  " + warrantyDays + " days warranty";
+        }
+    }
+}
