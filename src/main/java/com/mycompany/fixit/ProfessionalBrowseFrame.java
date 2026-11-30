@@ -89,7 +89,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
     }
 
     private JComponent buildHeader() {
-        JPanel header = new JPanel(new BorderLayout(28, 0));
+        JPanel header = new JPanel(new BorderLayout(18, 0));
         header.setBackground(NAVY);
         header.setBorder(new EmptyBorder(17, 30, 17, 30));
         header.setPreferredSize(new Dimension(0, 82));
@@ -132,16 +132,23 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         searchIcon.setFont(new Font("SansSerif", Font.PLAIN, 23));
         searchField.setFont(new Font("SansSerif", Font.PLAIN, 13));
         searchField.setForeground(WHITE);
-        searchField.setCaretColor(GOLD);
-        searchField.setOpaque(false);
-        searchField.setBorder(BorderFactory.createEmptyBorder(12, 0, 12, 0));
+        searchField.setBackground(new Color(48, 65, 83));
+        searchField.setCaretColor(new Color(255, 209, 120));
+        searchField.setSelectionColor(GOLD);
+        searchField.setSelectedTextColor(NAVY);
+        searchField.setOpaque(true);
+        searchField.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        searchField.setBorder(BorderFactory.createEmptyBorder(9, 0, 9, 0));
+        searchField.setPreferredSize(new Dimension(240, 40));
+        searchField.setMinimumSize(new Dimension(160, 36));
         searchField.setToolTipText("Search tools, components, and accessories");
         searchField.putClientProperty("JTextField.placeholderText", "Search products, tools, components...");
         searchWrap.add(searchIcon, BorderLayout.WEST);
         searchWrap.add(searchField, BorderLayout.CENTER);
-        searchWrap.setPreferredSize(new Dimension(470, 44));
+        searchWrap.setPreferredSize(new Dimension(340, 44));
+        searchWrap.setMinimumSize(new Dimension(220, 42));
 
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 3));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 3));
         actions.setOpaque(false);
         JButton guides = headerAction("Repair guides");
         guides.addActionListener(e -> openRepairGuides());
@@ -179,7 +186,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         right.add(Box.createVerticalStrut(5));
         right.add(connectionStatus);
 
-        JPanel actionUser = new JPanel(new FlowLayout(FlowLayout.RIGHT, 18, 0));
+        JPanel actionUser = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         actionUser.setOpaque(false);
         actionUser.add(actions);
         actionUser.add(right);
@@ -351,6 +358,17 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         productScroll.getViewport().setOpaque(false);
         productScroll.getVerticalScrollBar().setUnitIncrement(22);
         productScroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
+        productScroll.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent event) {
+                int width = productScroll.getViewport().getWidth();
+                int columns = width >= 980 ? 3 : width >= 560 ? 2 : 1;
+                GridLayout layout = (GridLayout) productGrid.getLayout();
+                if (layout.getColumns() != columns) {
+                    layout.setColumns(columns);
+                    productGrid.revalidate();
+                }
+            }
+        });
         content.add(top, BorderLayout.NORTH);
         content.add(productScroll, BorderLayout.CENTER);
 
@@ -370,8 +388,9 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
     private JComponent buildHero() {
         HeroPanel hero = new HeroPanel();
         hero.setLayout(new BorderLayout());
-        hero.setBorder(new EmptyBorder(27, 32, 27, 30));
-        hero.setPreferredSize(new Dimension(0, 190));
+        hero.setBorder(new EmptyBorder(22, 32, 22, 30));
+        hero.setPreferredSize(new Dimension(0, 224));
+        hero.setMinimumSize(new Dimension(0, 224));
 
         JPanel copy = new JPanel();
         copy.setOpaque(false);
@@ -390,7 +409,14 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         explore.setForeground(NAVY);
         explore.setFont(new Font("SansSerif", Font.BOLD, 10));
         explore.setFocusPainted(false);
-        explore.setBorder(new EmptyBorder(10, 15, 10, 15));
+        explore.setOpaque(true);
+        explore.setBorderPainted(false);
+        explore.setMargin(new Insets(0, 0, 0, 0));
+        explore.setBorder(new EmptyBorder(11, 16, 11, 16));
+        explore.setPreferredSize(new Dimension(190, 42));
+        explore.setMinimumSize(new Dimension(190, 42));
+        explore.setMaximumSize(new Dimension(190, 42));
+        explore.setAlignmentX(Component.LEFT_ALIGNMENT);
         explore.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         explore.addActionListener(e -> {
             selectedCategory = Inventory.CAT_REPAIR;
@@ -458,23 +484,35 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         JPanel artwork = new JPanel(new GridBagLayout());
         artwork.setOpaque(true);
         artwork.setBackground(new Color(247, 248, 249));
-        artwork.setPreferredSize(new Dimension(250, 136));
-        artwork.setMaximumSize(new Dimension(Integer.MAX_VALUE, 136));
-        artwork.setMinimumSize(new Dimension(180, 136));
+        artwork.setPreferredSize(new Dimension(250, 158));
+        artwork.setMaximumSize(new Dimension(Integer.MAX_VALUE, 158));
+        artwork.setMinimumSize(new Dimension(180, 158));
         JLabel image = new JLabel();
         image.setHorizontalAlignment(SwingConstants.CENTER);
         java.net.URL imageUrl = getClass().getResource(
                 "/com/mycompany/fixit/images/" + item.getImagePath());
         if (imageUrl != null) {
             ImageIcon source = new ImageIcon(imageUrl);
-            Image scaled = source.getImage().getScaledInstance(132, 112, Image.SCALE_SMOOTH);
+            Image original = source.getImage();
+            double fit = Math.min(154.0 / original.getWidth(null), 132.0 / original.getHeight(null));
+            int imageWidth = Math.max(1, (int) Math.round(original.getWidth(null) * fit));
+            int imageHeight = Math.max(1, (int) Math.round(original.getHeight(null) * fit));
+            Image scaled = original.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
             image.setIcon(new ImageIcon(scaled));
+            image.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            image.setToolTipText("Click to enlarge product image");
+            image.addMouseListener(new MouseAdapter() {
+                @Override public void mouseClicked(MouseEvent event) {
+                    showProductImageZoom(item.getName(), original);
+                }
+            });
         } else {
             image.setIcon(new CategoryArtwork(item.getCategory(), item.getName()));
         }
         artwork.add(image);
 
-        JLabel name = new JLabel("<html><div style='width:225px'>" + escapeHtml(item.getName()) + "</div></html>");
+        JLabel name = new JLabel("<html><div style='width:250px'>" + escapeHtml(item.getName()) + "</div></html>");
+        name.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
         name.setForeground(TEXT);
         name.setFont(new Font("SansSerif", Font.BOLD, 14));
         name.setBorder(new EmptyBorder(12, 0, 5, 0));
@@ -529,6 +567,57 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         card.add(purchase);
         attachHover(card);
         return card;
+    }
+
+    private void showProductImageZoom(String productName, Image original) {
+        JDialog dialog = new JDialog(this, productName + " — image preview", true);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setLayout(new BorderLayout(12, 12));
+
+        JLabel preview = new JLabel();
+        preview.setHorizontalAlignment(SwingConstants.CENTER);
+        preview.setVerticalAlignment(SwingConstants.CENTER);
+        preview.setBorder(new EmptyBorder(12, 12, 12, 12));
+        JScrollPane imageScroll = new JScrollPane(preview);
+        imageScroll.setPreferredSize(new Dimension(540, 390));
+        imageScroll.setBorder(BorderFactory.createLineBorder(LINE));
+
+        JSlider zoom = new JSlider(60, 180, 100);
+        zoom.setMajorTickSpacing(30);
+        zoom.setMinorTickSpacing(10);
+        zoom.setPaintTicks(true);
+        zoom.setPaintLabels(true);
+        JLabel zoomLabel = new JLabel("100%");
+        zoom.addChangeListener(event -> {
+            int percent = zoom.getValue();
+            int width = Math.max(1, original.getWidth(null) * percent / 100);
+            int height = Math.max(1, original.getHeight(null) * percent / 100);
+            preview.setIcon(new ImageIcon(original.getScaledInstance(width, height, Image.SCALE_SMOOTH)));
+            zoomLabel.setText(percent + "%");
+        });
+        zoom.setValue(100);
+        preview.setIcon(new ImageIcon(original.getScaledInstance(
+                Math.max(1, original.getWidth(null)), Math.max(1, original.getHeight(null)), Image.SCALE_SMOOTH)));
+
+        JButton smaller = new JButton("−");
+        JButton larger = new JButton("+");
+        smaller.addActionListener(event -> zoom.setValue(Math.max(60, zoom.getValue() - 10)));
+        larger.addActionListener(event -> zoom.setValue(Math.min(180, zoom.getValue() + 10)));
+        JPanel scaleControls = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        scaleControls.add(smaller);
+        scaleControls.add(zoom);
+        scaleControls.add(larger);
+        scaleControls.add(zoomLabel);
+        JPanel controls = new JPanel(new BorderLayout());
+        controls.setBorder(new EmptyBorder(0, 14, 12, 14));
+        controls.add(scaleControls, BorderLayout.CENTER);
+
+        dialog.add(imageScroll, BorderLayout.CENTER);
+        dialog.add(controls, BorderLayout.SOUTH);
+        dialog.pack();
+        dialog.setSize(650, 520);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
     }
 
     private void attachHover(Component component) {
