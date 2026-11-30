@@ -44,8 +44,8 @@ public final class PartPassportHttpServer {
                 .append(escape(b.batchCode())).append("</p><dl><dt>Source</dt><dd>")
                 .append(b.sourceType()).append("</dd><dt>Quality grade</dt><dd>")
                 .append(b.qualityTier()).append("</dd><dt>Warranty</dt><dd>")
-                .append(b.warrantyDays()).append(" days</dd><dt>Source evidence reference</dt><dd>")
-                .append(escape(b.sourceEvidenceReference().isBlank() ? "Not provided" : b.sourceEvidenceReference()))
+                .append(b.warrantyDays()).append(" days</dd><dt>Source evidence</dt><dd>")
+                .append(b.sourceEvidenceReference().isBlank() ? "Not provided" : "Reference recorded (details kept private)")
                 .append("</dd></dl><h2>Recorded tests</h2><ul>");
         if (data.tests().isEmpty()) html.append("<li>Not tested / no test records available</li>");
         for (PartTest t : data.tests()) html.append("<li><b>").append(escape(t.testType())).append("</b> — ")
