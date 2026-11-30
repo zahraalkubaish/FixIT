@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import java.util.Locale;
 
 /**
  * Model for a single order, used on BOTH the client and server side.
@@ -53,7 +55,7 @@ public class Order {
         this.orderId = orderId;
         this.username = username;
         this.timestampMillis = timestampMillis;
-        this.lines = lines;
+        this.lines = List.copyOf(lines);
         this.status = status;
     }
 
@@ -62,7 +64,7 @@ public class Order {
         this.username = username;
         this.lines = lines;
         this.timestampMillis = System.currentTimeMillis();
-        this.orderId = username + "-" + timestampMillis;
+        this.orderId = username + "-" + UUID.randomUUID();
         this.status = "CONFIRMED";
     }
 
@@ -92,7 +94,7 @@ public class Order {
         StringBuilder sb = new StringBuilder();
         sb.append("[").append(status).append("] ")
           .append(getFormattedTimestamp())
-          .append("  total=").append(String.format("%.2f", getTotal())).append(" SAR")
+          .append("  total=").append(String.format(Locale.ROOT, "%.2f", getTotal())).append(" SAR")
           .append("  (").append(orderId).append(")");
         return sb.toString();
     }
