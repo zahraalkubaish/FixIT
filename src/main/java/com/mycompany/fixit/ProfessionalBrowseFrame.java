@@ -634,8 +634,9 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
                             }
                         });
                     } else if (line.startsWith("STATUS:")) {
+                        String statusText = line.substring("STATUS:".length());
                         SwingUtilities.invokeLater(() -> {
-                            connectionStatus.setText("●  " + line.substring("STATUS:".length()));
+                            connectionStatus.setText("●  " + statusText);
                             connectionStatus.setForeground(GOLD);
                         });
                     }
