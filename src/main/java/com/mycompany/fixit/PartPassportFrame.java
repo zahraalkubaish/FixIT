@@ -213,13 +213,13 @@ public final class PartPassportFrame extends JFrame {
                 String[] f = record.split("~", -1);
                 if (f.length != 8) continue;
                 try {
-                    summary.append(Protocol.dec(f[0])).append(" — ").append(f[4]).append("\\n")
-                            .append("Expected: ").append(Protocol.dec(f[1])).append("\\n")
+                    summary.append(Protocol.dec(f[0])).append(" — ").append(f[4]).append("\n")
+                            .append("Expected: ").append(Protocol.dec(f[1])).append("\n")
                             .append("Measured: ").append(Protocol.dec(f[2])).append(" ")
-                            .append(Protocol.dec(f[3])).append("\\n")
-                            .append("Tested by: ").append(Protocol.dec(f[5])).append("\\n")
-                            .append("Date: ").append(Protocol.dec(f[6])).append("\\n")
-                            .append("Notes: ").append(Protocol.dec(f[7])).append("\\n\\n");
+                            .append(Protocol.dec(f[3])).append("\n")
+                            .append("Tested by: ").append(Protocol.dec(f[5])).append("\n")
+                            .append("Date: ").append(Protocol.dec(f[6])).append("\n")
+                            .append("Notes: ").append(Protocol.dec(f[7])).append("\n\n");
                 } catch (RuntimeException ignored) { }
             }
         }
