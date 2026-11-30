@@ -137,4 +137,16 @@ class PartPassportStoreTest {
                 store.linkRepair("TK-DUP", batch.batchId(), "demo-tech", PartTest.Status.PASS, "", "demo-tech"));
     }
 
+
+    @Test
+    void testHistoryCanBeRetrievedForSelectedBatch() {
+        PartPassportStore store = new PartPassportStore(temp);
+        PartBatch batch = store.createBatch("BAT-VIEW", "Laptop Screen", "",
+                PartBatch.SourceType.AFTERMARKET, PartBatch.QualityTier.STANDARD, "", 30, "tester");
+        store.addTest(PartTest.create(batch.batchId(), "Visual inspection", "No visible damage", "",
+                "", PartTest.Status.NOT_TESTED, "tester", ""), "tester");
+        assertEquals(1, store.testsFor(batch.batchId()).size());
+        assertEquals(PartTest.Status.NOT_TESTED, store.testsFor(batch.batchId()).get(0).status());
+    }
+
 }
