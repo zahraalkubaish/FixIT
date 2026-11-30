@@ -1,96 +1,139 @@
 <div align="center">
-  <img src="src/main/resources/com/mycompany/fixit/images/fixit_logo_login.png" alt="FixIT logo" width="240">
+  <img src="src/main/resources/com/mycompany/fixit/images/fixit_logo_login.png" alt="FixIT logo" width="190">
 
   <h1>FixIT</h1>
-  <p><strong>Computer Hardware Ordering System</strong></p>
-  <p>A networked desktop application for concurrent ordering and real-time inventory synchronization.</p>
+  <p><strong>Repair Tools & Computer Components Store</strong></p>
+  <p>A Java desktop storefront with a TCP client-server architecture and synchronized inventory.</p>
 
-  <img src="https://img.shields.io/badge/Java-25-orange" alt="Java 25">
-  <img src="https://img.shields.io/badge/GUI-Swing-blue" alt="Java Swing">
+  <img src="https://img.shields.io/badge/Java-17%2B-orange" alt="Java 17 or later">
+  <img src="https://img.shields.io/badge/GUI-Java%20Swing-blue" alt="Java Swing">
   <img src="https://img.shields.io/badge/Networking-TCP%2FIP-00796B" alt="TCP/IP">
   <img src="https://img.shields.io/badge/Build-Maven-C71A36" alt="Maven">
+  <img src="https://github.com/zahraalkubaish/FixIT/actions/workflows/maven.yml/badge.svg" alt="Java CI">
 </div>
 
 ## Overview
 
-FixIT is a collaborative academic project developed for IT328 at King Saud University. It demonstrates how multiple desktop clients can interact with a centralized server to browse computer hardware, manage orders and maintain a shared view of inventory.
+FixIT is a collaborative academic project developed at King Saud University for IT328. It provides a desktop shopping experience for computer parts, networking essentials, and repair accessories. Multiple clients connect to a centralized Java server to browse a shared catalog, place orders, and receive stock updates.
 
-## Problem & Solution
+The project demonstrates Java Swing, TCP socket communication, multithreading, object-oriented design, and concurrent inventory operations.
 
-When several clients place or cancel orders concurrently, stock information must remain consistent. FixIT addresses this challenge using TCP socket communication, dedicated client-handler threads, centralized inventory operations and stock update broadcasts.
+## What it includes
 
-## Key Features
+- **Modern storefront:** searchable, category-filtered product catalog with dynamic product cards.
+- **Live inventory:** stock levels are synchronized from the server and reflected in the storefront and cart.
+- **Shopping cart:** quantity-aware cart with stock validation and order totals.
+- **Order history:** view previous orders and submit cancellation requests.
+- **Server connection:** configurable server host and port.
+- **Concurrent server:** bounded client-handler pool and shared inventory.
+- **Safer order processing:** server-side ownership checks, duplicate-line aggregation, and atomic cancellation/stock restoration.
+- **Automated tests:** core cart, inventory, and order behavior.
 
-| Feature | Description |
+## Technology
+
+| Area | Technology |
 | --- | --- |
-| Client-server communication | TCP sockets and a line-based application protocol |
-| Concurrent connections | Separate handler threads for connected clients |
-| Product catalog | Hardware and accessory browsing with product images |
-| Shopping cart | Product selection and order confirmation |
-| Inventory synchronization | Stock updates distributed to connected clients |
-| Order management | Order history and cancellation with stock restoration |
-| Desktop experience | Java Swing graphical interfaces |
+| Language | Java 17+ |
+| Desktop UI | Java Swing |
+| Networking | TCP sockets |
+| Concurrency | Java concurrency utilities |
+| Build | Apache Maven |
+| Tests | JUnit Jupiter |
 
-## System Architecture
+## Architecture
 
 ```mermaid
 flowchart LR
-    A[Desktop Client A] <-->|TCP| S[Java Server]
+    A[Desktop Client A] <-->|TCP| S[FixIT Server]
     B[Desktop Client B] <-->|TCP| S
-    S --> H[Client Handler Threads]
+    S --> P[Bounded Client Pool]
+    P --> H[Client Handlers]
     H --> I[Shared Inventory]
     H --> O[In-memory Order History]
+    I --> U[Stock Broadcasts]
+    U --> A
+    U --> B
 ```
 
-The server listens on TCP port 2355. The application uses a line-based protocol with commands such as CONNECT, GET_STOCK, ORDER, CANCEL and GET_ORDERS.
+The server listens on TCP port **2355** by default. Clients register a display username, then use the line-based protocol to request stock, place orders, cancel orders, and retrieve order history.
 
-## Technology Stack
+## Run locally
 
-Java · Java Swing · TCP/IP · Socket Programming · Multithreading · OOP · Maven · NetBeans GUI Forms
+### Requirements
 
-## Repository Structure
+- JDK 17 or later
+- Apache Maven 3.9+
+- An IDE such as IntelliJ IDEA, Eclipse, or Apache NetBeans (optional)
+
+### Build and test
+
+```bash
+mvn clean verify
+```
+
+### Start the server
+
+```bash
+mvn -Dexec.mainClass=com.mycompany.fixit.Server exec:java
+```
+
+Alternatively, run `com.mycompany.fixit.Server` from your IDE.
+
+### Start a desktop client
+
+```bash
+mvn -Dexec.mainClass=com.mycompany.fixit.ConnectFrame exec:java
+```
+
+Alternatively, run `com.mycompany.fixit.ConnectFrame` from your IDE.
+
+The client defaults to `127.0.0.1:2355`. To connect to a server on another machine, set the host and port in the connection screen, or use:
+
+```bash
+mvn -Dfixit.server.host=192.168.1.10 -Dfixit.server.port=2355 \
+    -Dexec.mainClass=com.mycompany.fixit.ConnectFrame exec:java
+```
+
+Replace the example address with the server machine's LAN IP. Ensure the server machine's firewall permits inbound TCP traffic on the configured port.
+
+## Repository structure
 
 ```text
 FixIT/
 ├── src/main/java/com/mycompany/fixit/
 │   ├── Server.java
 │   ├── ClientHandler.java
+│   ├── ProfessionalBrowseFrame.java
+│   ├── ConnectFrame.java
 │   ├── Inventory.java
 │   ├── Item.java
 │   ├── Order.java
 │   ├── Cart.java
-│   └── Desktop frames and NetBeans forms
-├── src/main/resources/   # Application logos and product images
-├── lib/                  # Original AbsoluteLayout dependency
-├── images/               # Original image assets
-├── pom.xml
-├── .gitignore
-└── README.md
+│   ├── CartFrame.java
+│   └── OrderHistoryFrame.java
+├── src/main/resources/       # Logo and product images
+├── src/test/java/            # Automated unit tests
+├── docs/TECHNICAL_AUDIT.md   # Review findings and upgrade roadmap
+├── .github/workflows/        # Maven CI
+└── pom.xml
 ```
 
-## Getting Started
+## Security and project scope
 
-The original Maven configuration targets JDK 25. Install JDK 25 and Maven, or open the Maven project in Apache NetBeans. If the original AbsoluteLayout dependency cannot be resolved, configure the bundled JAR under `lib/` in your IDE.
+FixIT is an educational prototype, not a production commerce platform. The current connection flow uses a display username rather than verified account credentials. Inventory and order history are held in memory and reset when the server stops. The TCP protocol is not encrypted, and there is no production payment processing or administrator identity system.
 
-1. Run `com.mycompany.fixit.Server` first.
-2. Run `com.mycompany.fixit.ConnectFrame` to launch the desktop client.
-3. Connect to the local server at `127.0.0.1`.
-4. Launch additional clients to explore shared inventory updates.
+Do not expose the server to the public internet or use real customer credentials or payment data. Production use would require authenticated accounts, encrypted transport, persistent transactional storage, role-based administration, operational monitoring, and a security review.
 
-The source and resources are included. Full Maven build and GUI execution have not been independently verified.
+## Project team
 
-## Project Team
+Developed collaboratively at **King Saud University**.
 
-Developed collaboratively at **King Saud University** as part of **IT328**.
+- Dania Alduailij
+- Danah Al-wafi
+- Wafa Alobaidi
+- Layal Alkthiry
+- Zahra Alkubaish
 
-| Team Members |
-| --- |
-| Dania Alduailij |
-| Danah Al-wafi |
-| Wafa Alobaidi |
-| Layal Alkthiry |
-| Zahra Alkubaish |
+## Academic context
 
-## Academic Scope
-
-FixIT is an educational prototype, not a production commerce platform. Inventory and orders are held in memory; the application does not provide production-grade authentication, encryption or persistence. Use it in a trusted demonstration environment. No open-source license is asserted for the team’s code or bundled assets.
+IT328 — Networking. The application is designed to demonstrate client-server communication, concurrent clients, and shared inventory synchronization.
