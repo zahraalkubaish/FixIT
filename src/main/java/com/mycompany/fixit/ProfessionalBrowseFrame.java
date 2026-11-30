@@ -458,17 +458,23 @@ public class ProfessionalBrowseFrame extends JFrame {
                         });
                     }
                 }
+                showDisconnected();
             } catch (IOException e) {
-                SwingUtilities.invokeLater(() -> {
-                    connectionStatus.setText("● Disconnected");
-                    connectionStatus.setForeground(new Color(255, 170, 150));
-                    JOptionPane.showMessageDialog(this,
-                            "The connection to the FixIT server was lost. Please reconnect.",
-                            "Connection lost", JOptionPane.WARNING_MESSAGE);
-                });
+                showDisconnected();
             }
         }, "fixit-server-listener");
         listener.setDaemon(true);
         listener.start();
+    }
+
+    private void showDisconnected() {
+        SwingUtilities.invokeLater(() -> {
+            if (!isDisplayable()) return;
+            connectionStatus.setText("● Disconnected");
+            connectionStatus.setForeground(new Color(255, 170, 150));
+            JOptionPane.showMessageDialog(this,
+                    "The connection to the FixIT server was lost. Please reconnect.",
+                    "Connection lost", JOptionPane.WARNING_MESSAGE);
+        });
     }
 }
