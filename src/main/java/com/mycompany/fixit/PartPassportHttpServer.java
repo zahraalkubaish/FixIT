@@ -38,10 +38,15 @@ public final class PartPassportHttpServer {
                 h1{margin:0;color:#243447}.tag{display:inline-block;background:#F5A623;padding:7px 12px;border-radius:20px;font-weight:bold}
                 dt{color:#667788;font-size:12px;margin-top:18px}dd{margin:5px 0;font-weight:600}
                 li{margin:10px 0;padding:12px;background:#f5f7f9;border-radius:8px}
+                .warning{background:#fff0ed;color:#9b2c20;padding:12px;border-radius:8px;font-weight:bold}
                 footer{margin-top:24px;color:#667788;font-size:12px}</style><main>
                 <div class="tag">FIXIT • PART PASSPORT</div><h1>""")
                 .append(escape(b.productName())).append("</h1><p>Batch ")
-                .append(escape(b.batchCode())).append("</p><dl><dt>Source</dt><dd>")
+                .append(escape(b.batchCode())).append("</p>");
+        if (b.blocked()) html.append("<p class='warning'>BLOCKED / QUARANTINED — DO NOT INSTALL OR USE THIS BATCH.</p>");
+        else if (data.tests().stream().anyMatch(t -> t.status() == PartTest.Status.FAIL))
+            html.append("<p class='warning'>A FAILED TEST IS RECORDED FOR THIS BATCH — DO NOT INSTALL OR USE.</p>");
+        html.append("<dl><dt>Source</dt><dd>")
                 .append(b.sourceType()).append("</dd><dt>Quality grade</dt><dd>")
                 .append(b.qualityTier()).append("</dd><dt>Warranty</dt><dd>")
                 .append(b.warrantyDays()).append(" days</dd><dt>Source evidence</dt><dd>")
