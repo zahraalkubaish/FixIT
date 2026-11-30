@@ -75,4 +75,52 @@ class PartPassportStoreTest {
         assertEquals(batch.batchId(), record.batchId());
         assertEquals(60, java.time.Duration.between(record.installedAt(), record.warrantyEnd()).toDays());
     }
-}
+
+    @Test
+    void installationRequiresAtLeastOnePassedTest() {
+        PartPassportStore store = new PartPassportStore(temp);
+        PartBatch batch = store.createBatch("BAT-NOTEST", "USB-C Port", "", PartBatch.SourceType.AFTERMARKET,
+                PartBatch.QualityTier.STANDARD, "", 30, "tester");
+        assertThrows(IllegalArgumentException.class, () ->
+                store.linkRepair("TK-456", batch.batchId(), "demo-tech",
+                        PartTest.Status.NOT_TESTED, "", "demo-tech"));
+    }
+
+    @Test
+    void batchCanBeQuarantinedAndCannotBeInstalled() {
+        PartPassportStore store = new PartPassportStore(temp);
+        PartBatch batch = store.createBatch("BAT-BLOCK", "Screen", "", PartBatch.SourceType.AFTERMARKET,
+                PartBatch.QualityTier.STANDARD, "", 30, "tester");
+        store.addTest(PartTest.create(batch.batchId(), "Visual check", "No defects", "", "",
+                PartTest.Status.PASS, "tester", ""), "tester");
+        store.blockBatch(batch.batchId(), "Supplier recall", "tester");
+        assertTrue(store.batch(batch.batchId()).orElseThrow().blocked());
+        assertThrows(IllegalArgumentException.class, () ->
+                store.linkRepair("TK-789", batch.batchId(), "demo-tech",
+                        PartTest.Status.PASS, "", "demo-tech"));
+    }
+
+    @Test
+    void duplicateTestTypeIsRejected() {
+        PartPassportStore store = new PartPassportStore(temp);
+        PartBatch batch = store.createBatch("BAT-DUP", "Battery", "", PartBatch.SourceType.AFTERMARKET,
+                PartBatch.QualityTier.STANDARD, "", 30, "tester");
+        store.addTest(PartTest.create(batch.batchId(), "Voltage check", "10-12V", "11V", "V",
+                PartTest.Status.PASS, "tester", ""), "tester");
+        assertThrows(IllegalArgumentException.class, () -> store.addTest(
+                PartTest.create(batch.batchId(), "voltage CHECK", "10-12V", "11V", "V",
+                        PartTest.Status.PASS, "tester", ""), "tester"));
+    }
+
+    @Test
+    void repairHistoryIsFilteredByOwnedTicketIds() {
+        PartPassportStore store = new PartPassportStore(temp);
+        PartBatch batch = store.createBatch("BAT-HISTORY", "Laptop Battery", "", PartBatch.SourceType.AFTERMARKET,
+                PartBatch.QualityTier.PREMIUM, "", 90, "tester");
+        store.addTest(PartTest.create(batch.batchId(), "Capacity check", "At least 80%", "90", "%",
+                PartTest.Status.PASS, "tester", ""), "tester");
+        store.linkRepair("OWNED-TICKET", batch.batchId(), "demo-tech", PartTest.Status.PASS, "", "demo-tech");
+        assertEquals(1, store.repairsForTickets(java.util.Set.of("OWNED-TICKET")).size());
+        assertTrue(store.repairsForTickets(java.util.Set.of("OTHER-TICKET")).isEmpty());
+    }
+\n}
