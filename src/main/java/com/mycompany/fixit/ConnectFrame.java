@@ -216,7 +216,7 @@ public class ConnectFrame extends JFrame {
         card.add(statusLabel);
         card.add(Box.createVerticalGlue());
 
-        JLabel note = new JLabel("🔒  Private project server connection");
+        JLabel note = new JLabel("●  Project server connection");
         note.setForeground(new Color(151, 160, 169));
         note.setFont(new Font("SansSerif", Font.PLAIN, 9));
         note.setAlignmentX(LEFT_ALIGNMENT);
