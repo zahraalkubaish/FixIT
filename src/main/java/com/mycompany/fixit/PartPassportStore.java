@@ -42,7 +42,14 @@ public final class PartPassportStore {
         PartPassport passport = PartPassport.create(batch.batchId());
         passports.put(passport.publicCode(), passport);
         audit(batch.batchId(), "BATCH_CREATED", "", batch.batchCode(), actor);
-        persistAll();
+        try {
+            persistAll();
+        } catch (RuntimeException ex) {
+            batches.remove(batch.batchId());
+            passports.remove(passport.publicCode());
+            audit.remove(audit.size() - 1);
+            throw ex;
+        }
         return batch;
     }
 
