@@ -62,7 +62,7 @@ public class Order {
     // Convenience constructor used by the server when an ORDER: message arrives.
     public Order(String username, List<Line> lines) {
         this.username = username;
-        this.lines = lines;
+        this.lines = List.copyOf(lines);
         this.timestampMillis = System.currentTimeMillis();
         this.orderId = username + "-" + UUID.randomUUID();
         this.status = "CONFIRMED";
