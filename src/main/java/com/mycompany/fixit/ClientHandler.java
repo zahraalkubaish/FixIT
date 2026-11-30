@@ -88,6 +88,10 @@ public class ClientHandler implements Runnable {
                     sendPassportCode(request.substring("PART_PASSPORT_FOR_BATCH:".length()).trim());
                 } else if (request.startsWith("PART_REPAIR_LINK:")) {
                     linkPartRepair(request.substring("PART_REPAIR_LINK:".length()));
+                } else if (request.startsWith("PART_BATCH_BLOCK:")) {
+                    blockPartBatch(request.substring("PART_BATCH_BLOCK:".length()));
+                } else if (request.equals("PART_REPAIR_HISTORY")) {
+                    sendPartRepairHistory();
                 } else {
                     send("STATUS:UNKNOWN_COMMAND");
                 }
@@ -380,14 +384,47 @@ public class ClientHandler implements Runnable {
         if (f.length != 4) { send("PART_FAIL:Invalid repair link details."); return; }
         try {
             String ticketId = Protocol.dec(f[0]);
-            boolean exists = ticketStore.exists(ticketId);
-            if (!exists) throw new IllegalArgumentException("Repair ticket not found.");
+            boolean owned = ticketStore.forCustomer(username).stream()
+                    .anyMatch(ticket -> ticket.getTicketId().equals(ticketId));
+            if (!owned) throw new IllegalArgumentException("Repair ticket not found for this account.");
             PartRepairRecord record = partPassportStore.linkRepair(ticketId, Protocol.dec(f[1]),
                     username, PartTest.Status.valueOf(Protocol.dec(f[2])), Protocol.dec(f[3]), username);
             send("PART_OK:Repair linked:" + Protocol.enc(record.recordId()));
         } catch (RuntimeException ex) {
             send("PART_FAIL:" + Protocol.enc(ex.getMessage() == null ? "Could not link repair." : ex.getMessage()));
         }
+    }
+
+    private void blockPartBatch(String payload) {
+        String[] fields = payload.split("\\|", -1);
+        if (fields.length != 2) { send("PART_FAIL:Invalid batch block request."); return; }
+        try {
+            PartBatch batch = partPassportStore.blockBatch(Protocol.dec(fields[0]),
+                    Protocol.dec(fields[1]), username);
+            send("PART_OK:Batch blocked:" + Protocol.enc(batch.batchCode()));
+            sendPartBatches();
+        } catch (RuntimeException ex) {
+            send("PART_FAIL:" + Protocol.enc(ex.getMessage() == null ? "Could not block batch." : ex.getMessage()));
+        }
+    }
+
+    private void sendPartRepairHistory() {
+        java.util.Set<String> ownedTicketIds = ticketStore.forCustomer(username).stream()
+                .map(RepairTicket::getTicketId).collect(java.util.stream.Collectors.toSet());
+        StringBuilder body = new StringBuilder("PART_REPAIR_HISTORY:");
+        boolean first = true;
+        for (PartRepairRecord record : partPassportStore.repairsForTickets(ownedTicketIds)) {
+            PartBatch batch = partPassportStore.batch(record.batchId()).orElse(null);
+            if (batch == null) continue;
+            if (!first) body.append(';');
+            first = false;
+            body.append(String.join("~", Protocol.enc(record.recordId()),
+                    Protocol.enc(record.ticketId()), Protocol.enc(batch.batchCode()),
+                    Protocol.enc(batch.productName()), Protocol.enc(record.installedAt().toString()),
+                    record.postInstallStatus().name(), Protocol.enc(record.warrantyEnd().toString()),
+                    Protocol.enc(record.notes())));
+        }
+        send(body.toString());
     }
 
     private void sendOrderHistory() {
