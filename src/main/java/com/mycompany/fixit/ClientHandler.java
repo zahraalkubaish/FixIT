@@ -41,6 +41,8 @@ public class ClientHandler implements Runnable {
         this.inventory = inventory;
     }
 
+    public static PartPassportStore partPassportStore() { return partPassportStore; }
+
     public String getUsername() {
         return username;
     }
