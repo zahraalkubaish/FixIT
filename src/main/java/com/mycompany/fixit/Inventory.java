@@ -9,6 +9,7 @@ public class Inventory {
     public static final String CAT_PARTS = "Computer Parts";
     public static final String CAT_NET   = "Networking";
     public static final String CAT_ACC   = "Accessories";
+    public static final String CAT_REPAIR = "Repair Tools";
 
     private final Map<String, List<Item>> categories = new LinkedHashMap<>();
 
@@ -16,6 +17,7 @@ public class Inventory {
         categories.put(CAT_PARTS, new ArrayList<>());
         categories.put(CAT_NET, new ArrayList<>());
         categories.put(CAT_ACC, new ArrayList<>());
+        categories.put(CAT_REPAIR, new ArrayList<>());
 
         add(new Item("RAM 16GB",        CAT_PARTS, 150, 10, "ram.png"));
         add(new Item("SSD 512GB",       CAT_PARTS, 300, 5,  "ssd.png"));
@@ -28,6 +30,18 @@ public class Inventory {
         add(new Item("Charger",   CAT_ACC, 90, 15, "charger.png"));
         add(new Item("Keyboard",  CAT_ACC, 120, 10, "keyboard.png"));
         add(new Item("Mouse",     CAT_ACC, 60, 14, "mouse.png"));
+
+        // Repair and maintenance tools
+        add(new Item("Precision Screwdriver Kit", CAT_REPAIR, 85, 12, "screwdriver-kit.png"));
+        add(new Item("Anti-Static Wrist Strap", CAT_REPAIR, 35, 20, "wrist-strap.png"));
+        add(new Item("ESD Repair Mat", CAT_REPAIR, 95, 8, "esd-mat.png"));
+        add(new Item("Spudger Opening Tool Set", CAT_REPAIR, 45, 15, "spudger-set.png"));
+        add(new Item("Magnetic Parts Tray", CAT_REPAIR, 25, 18, "parts-tray.png"));
+        add(new Item("Digital Multimeter", CAT_REPAIR, 110, 10, "multimeter.png"));
+        add(new Item("RJ45 Crimping Tool", CAT_REPAIR, 75, 9, "crimping-tool.png"));
+        add(new Item("Network Cable Tester", CAT_REPAIR, 130, 7, "cable-tester.png"));
+        add(new Item("Thermal Paste", CAT_REPAIR, 30, 25, "thermal-paste.png"));
+        add(new Item("Compressed Air Duster", CAT_REPAIR, 40, 12, "air-duster.png"));
     }
 
     private void add(Item item) {
