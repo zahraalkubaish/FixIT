@@ -43,7 +43,7 @@ Ticket ownership is scoped to the active display-name session. Since the current
 
 ## FixIT Part Passport
 
-Part Passport gives each tracked repair-part batch a separate record. Source type, quality grade, and test status are represented independently; an aftermarket part is not labelled original, and an absent measurement remains unrecorded.
+Part Passport gives each tracked repair-part batch a separate record. Source type, quality grade, and test status are represented independently; an OEM label requires a recorded source-evidence reference, an aftermarket part is not labelled original, and an absent measurement remains unrecorded.
 
 The storefront's **Part Passport** action opens batch management. From there, the demo workflow can:
 - Create a batch with a product name, supplier, source type, quality tier, evidence reference, and warranty duration.
