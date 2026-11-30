@@ -32,6 +32,10 @@ public final class RepairTicketStore {
         return ticket;
     }
 
+    public synchronized boolean exists(String ticketId) {
+        return tickets.stream().anyMatch(ticket -> ticket.getTicketId().equals(ticketId));
+    }
+
     public synchronized List<RepairTicket> forCustomer(String username) {
         List<RepairTicket> result = new ArrayList<>();
         for (RepairTicket ticket : tickets) {
