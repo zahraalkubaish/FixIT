@@ -187,6 +187,10 @@ public final class PartPassportFrame extends JFrame {
     }
 
     public void onServerMessage(String line) {
+        javax.swing.SwingUtilities.invokeLater(() -> processServerMessage(line));
+    }
+
+    private void processServerMessage(String line) {
         if (line.startsWith("PART_BATCHES:")) {
             String body = line.substring("PART_BATCHES:".length());
             batches.clear(); model.clear();
