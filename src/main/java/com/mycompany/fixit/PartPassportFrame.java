@@ -91,6 +91,8 @@ public final class PartPassportFrame extends JFrame {
         create.addActionListener(e -> createBatch());
         JButton test = button("Record test");
         test.addActionListener(e -> addTest());
+        JButton viewTests = button("View tests");
+        viewTests.addActionListener(e -> viewTests());
         JButton passport = button("View QR passport");
         passport.addActionListener(e -> requestPassport());
         JButton repair = button("Link to repair");
@@ -99,8 +101,8 @@ public final class PartPassportFrame extends JFrame {
         block.addActionListener(e -> blockBatch());
         JButton history = button("My repair history");
         history.addActionListener(e -> send("PART_REPAIR_HISTORY"));
-        actions.add(refresh); actions.add(create); actions.add(test); actions.add(passport);
-        actions.add(repair); actions.add(block); actions.add(history);
+        actions.add(refresh); actions.add(create); actions.add(test); actions.add(viewTests);
+        actions.add(passport); actions.add(repair); actions.add(block); actions.add(history);
         root.add(actions, BorderLayout.SOUTH);
         setContentPane(root);
     }
@@ -198,6 +200,36 @@ public final class PartPassportFrame extends JFrame {
         send("PART_BATCH_BLOCK:" + join(row.id, reason.getText()));
     }
 
+    private void viewTests() {
+        BatchRow row = selected();
+        if (row != null) send("PART_TEST_LIST:" + Protocol.enc(row.id));
+    }
+
+    private void showTests(String body) {
+        StringBuilder summary = new StringBuilder();
+        if (body == null || body.isBlank()) summary.append("No tests recorded for this batch.");
+        else {
+            for (String record : body.split(";")) {
+                String[] f = record.split("~", -1);
+                if (f.length != 8) continue;
+                try {
+                    summary.append(Protocol.dec(f[0])).append(" — ").append(f[4]).append("\\n")
+                            .append("Expected: ").append(Protocol.dec(f[1])).append("\\n")
+                            .append("Measured: ").append(Protocol.dec(f[2])).append(" ")
+                            .append(Protocol.dec(f[3])).append("\\n")
+                            .append("Tested by: ").append(Protocol.dec(f[5])).append("\\n")
+                            .append("Date: ").append(Protocol.dec(f[6])).append("\\n")
+                            .append("Notes: ").append(Protocol.dec(f[7])).append("\\n\\n");
+                } catch (RuntimeException ignored) { }
+            }
+        }
+        javax.swing.JTextArea area = new javax.swing.JTextArea(summary.toString(), 14, 48);
+        area.setEditable(false);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        JOptionPane.showMessageDialog(this, new JScrollPane(area), "Batch test history", JOptionPane.INFORMATION_MESSAGE);
+    }
+
     private void showRepairHistory(String body) {
         StringBuilder summary = new StringBuilder();
         if (body == null || body.isBlank()) summary.append("No linked repair records were found for your repair requests.");
@@ -259,6 +291,8 @@ public final class PartPassportFrame extends JFrame {
             }
         } else if (line.startsWith("PART_REPAIR_HISTORY:")) {
             showRepairHistory(line.substring("PART_REPAIR_HISTORY:".length()));
+        } else if (line.startsWith("PART_TEST_LIST:")) {
+            showTests(line.substring("PART_TEST_LIST:".length()));
         } else if (line.startsWith("PART_PASSPORT_CODE:")) {
             showQr(Protocol.dec(line.substring("PART_PASSPORT_CODE:".length())));
         } else if (line.startsWith("PART_OK:")) {
