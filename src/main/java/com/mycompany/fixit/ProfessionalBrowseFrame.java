@@ -41,6 +41,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
     private String selectedCategory = "All products";
     private CartFrame cartFrame;
     private OrderHistoryFrame orderHistoryFrame;
+    private PartPassportFrame partPassportFrame;
     private final JPanel productGrid = new JPanel(new GridLayout(0, 3, 18, 18));
     private final JTextField searchField = new JTextField();
     private final JLabel resultCount = new JLabel();
@@ -144,6 +145,8 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         actions.setOpaque(false);
         JButton guides = headerAction("Repair guides");
         guides.addActionListener(e -> openRepairGuides());
+        JButton passports = headerAction("Part Passport");
+        passports.addActionListener(e -> openPartPassport());
         JButton repairService = headerAction("Repair service");
         repairService.addActionListener(e -> openRepairService());
         JButton orders = headerAction("My orders");
@@ -159,6 +162,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         cartCount.setPreferredSize(new Dimension(21, 21));
         cartButton.add(cartCount);
         actions.add(guides);
+        actions.add(passports);
         actions.add(repairService);
         actions.add(orders);
         actions.add(cartButton);
@@ -658,6 +662,16 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
                 "My repair requests", JOptionPane.INFORMATION_MESSAGE);
     }
 
+    private void openPartPassport() {
+        if (partPassportFrame == null || !partPassportFrame.isDisplayable()) {
+            String host = socket.getInetAddress() == null ? "127.0.0.1" : socket.getInetAddress().getHostAddress();
+            partPassportFrame = new PartPassportFrame(out, host,
+                    Integer.getInteger("fixit.passport.port", 2356));
+        }
+        partPassportFrame.setVisible(true);
+        partPassportFrame.toFront();
+    }
+
     private void openOrderHistory() {
         if (orderHistoryFrame == null || !orderHistoryFrame.isDisplayable()) {
             orderHistoryFrame = new OrderHistoryFrame(orderHistory, out, username);
@@ -737,6 +751,9 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
                     } else if (line.startsWith("TICKETS:")) {
                         String payload = line.substring("TICKETS:".length());
                         SwingUtilities.invokeLater(() -> showRepairTickets(payload));
+                    } else if (line.startsWith("PART_")) {
+                        PartPassportFrame frame = partPassportFrame;
+                        if (frame != null && frame.isDisplayable()) frame.onServerMessage(line);
                     } else if (line.startsWith("STATUS:")) {
                         String statusText = line.substring("STATUS:".length());
                         SwingUtilities.invokeLater(() -> {
