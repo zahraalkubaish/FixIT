@@ -119,6 +119,10 @@ FixIT/
 └── pom.xml
 ```
 
+## Demo catalog data
+
+The product names, prices, and stock quantities seeded in the current inventory are demonstration data, not verified supplier quotes or live stock. Replace them with approved catalog data before any real sales use. Existing product images are reused where available; newly added repair-tool samples use category fallback artwork until product-specific images are supplied.
+
 ## Security and project scope
 
 FixIT is an educational prototype, not a production commerce platform. The current connection flow uses a display username rather than verified account credentials. Inventory and order history are held in memory and reset when the server stops. The TCP protocol is not encrypted, and there is no production payment processing or administrator identity system.
