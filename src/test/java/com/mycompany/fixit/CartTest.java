@@ -18,6 +18,20 @@ class CartTest {
     }
 
     @Test
+    void quantityCanBeUpdatedWithoutExceedingStock() {
+        Cart cart = new Cart();
+        Item mouse = new Item("Mouse", Inventory.CAT_ACC, 60, 4, "mouse.png");
+        cart.addItem(mouse, 2);
+
+        assertTrue(cart.updateQuantity("Mouse", 3));
+        assertEquals(3, cart.getLines().get(0).getQuantity());
+        assertTrue(cart.updateQuantity("Mouse", 99));
+        assertEquals(4, cart.getLines().get(0).getQuantity());
+        assertFalse(cart.updateQuantity("Mouse", 4));
+        assertFalse(cart.updateQuantity("Missing", 2));
+    }
+
+    @Test
     void stockUpdatesClampOrRemoveCartLines() {
         Cart cart = new Cart();
         Item mouse = new Item("Mouse", Inventory.CAT_ACC, 60, 5, "mouse.png");
