@@ -12,6 +12,8 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -78,6 +80,12 @@ public interface OrderReplyCallback {
         // Subscribe; unsubscribing is not needed for a small project,
         // but a closed window just ignores updates.
         cart.addListener(this);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent event) {
+                cart.removeListener(CartFrame.this);
+            }
+        });
         refresh();
 
        // ===== Cart colors =====
