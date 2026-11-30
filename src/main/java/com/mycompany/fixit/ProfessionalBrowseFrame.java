@@ -142,6 +142,8 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 3));
         actions.setOpaque(false);
+        JButton guides = headerAction("Repair guides");
+        guides.addActionListener(e -> openRepairGuides());
         JButton orders = headerAction("My orders");
         orders.addActionListener(e -> openOrderHistory());
         JButton cartButton = headerAction("Cart");
@@ -154,6 +156,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         cartCount.setFont(new Font("SansSerif", Font.BOLD, 10));
         cartCount.setPreferredSize(new Dimension(21, 21));
         cartButton.add(cartCount);
+        actions.add(guides);
         actions.add(orders);
         actions.add(cartButton);
 
@@ -564,6 +567,12 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         }
         cartFrame.setVisible(true);
         cartFrame.toFront();
+    }
+
+    private void openRepairGuides() {
+        RepairGuidesFrame frame = new RepairGuidesFrame(items, cart);
+        frame.setVisible(true);
+        frame.toFront();
     }
 
     private void openOrderHistory() {
