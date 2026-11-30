@@ -84,6 +84,8 @@ public class ClientHandler implements Runnable {
                     createPartBatch(request.substring("PART_BATCH_CREATE:".length()));
                 } else if (request.startsWith("PART_TEST_ADD:")) {
                     addPartTest(request.substring("PART_TEST_ADD:".length()));
+                } else if (request.startsWith("PART_TEST_LIST:")) {
+                    sendPartTests(request.substring("PART_TEST_LIST:".length()).trim());
                 } else if (request.startsWith("PART_PASSPORT_FOR_BATCH:")) {
                     sendPassportCode(request.substring("PART_PASSPORT_FOR_BATCH:".length()).trim());
                 } else if (request.startsWith("PART_REPAIR_LINK:")) {
@@ -370,6 +372,27 @@ public class ClientHandler implements Runnable {
         } catch (RuntimeException ex) {
             send("PART_FAIL:" + Protocol.enc(ex.getMessage() == null ? "Could not save test." : ex.getMessage()));
         }
+    }
+
+    private void sendPartTests(String encodedBatchId) {
+        String batchId;
+        try { batchId = Protocol.dec(encodedBatchId); }
+        catch (RuntimeException ex) { send("PART_FAIL:Invalid batch reference."); return; }
+        if (partPassportStore.batch(batchId).isEmpty()) {
+            send("PART_FAIL:Batch not found.");
+            return;
+        }
+        StringBuilder body = new StringBuilder("PART_TEST_LIST:");
+        boolean first = true;
+        for (PartTest test : partPassportStore.testsFor(batchId)) {
+            if (!first) body.append(';');
+            first = false;
+            body.append(String.join("~", Protocol.enc(test.testType()),
+                    Protocol.enc(test.expectedCriteria()), Protocol.enc(test.measuredValue()),
+                    Protocol.enc(test.unit()), test.status().name(), Protocol.enc(test.testedBy()),
+                    Protocol.enc(test.testedAt().toString()), Protocol.enc(test.notes())));
+        }
+        send(body.toString());
     }
 
     private void sendPassportCode(String batchId) {
