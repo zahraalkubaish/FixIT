@@ -67,6 +67,8 @@ class PartPassportStoreTest {
         PartPassportStore store = new PartPassportStore(temp);
         PartBatch batch = store.createBatch("BAT-REPAIR", "Laptop Battery", "", PartBatch.SourceType.OEM,
                 PartBatch.QualityTier.PREMIUM, "supplier-invoice-9", 60, "demo-tech");
+        store.addTest(PartTest.create(batch.batchId(), "Voltage check", "Within rated range",
+                "11.9", "V", PartTest.Status.PASS, "demo-tech", ""), "demo-tech");
         PartRepairRecord record = store.linkRepair("TK-123", batch.batchId(), "demo-tech",
                 PartTest.Status.PASS, "Post-installation check completed", "demo-tech");
         assertEquals("TK-123", record.ticketId());
