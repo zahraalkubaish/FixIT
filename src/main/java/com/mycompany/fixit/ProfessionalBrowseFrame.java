@@ -494,7 +494,10 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         if (imageUrl != null) {
             ImageIcon source = new ImageIcon(imageUrl);
             Image original = source.getImage();
-            Image scaled = original.getScaledInstance(154, 132, Image.SCALE_SMOOTH);
+            double fit = Math.min(154.0 / original.getWidth(null), 132.0 / original.getHeight(null));
+            int imageWidth = Math.max(1, (int) Math.round(original.getWidth(null) * fit));
+            int imageHeight = Math.max(1, (int) Math.round(original.getHeight(null) * fit));
+            Image scaled = original.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
             image.setIcon(new ImageIcon(scaled));
             image.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             image.setToolTipText("Click to enlarge product image");
@@ -593,6 +596,8 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
             zoomLabel.setText(percent + "%");
         });
         zoom.setValue(100);
+        preview.setIcon(new ImageIcon(original.getScaledInstance(
+                Math.max(1, original.getWidth(null)), Math.max(1, original.getHeight(null)), Image.SCALE_SMOOTH)));
 
         JButton smaller = new JButton("−");
         JButton larger = new JButton("+");
