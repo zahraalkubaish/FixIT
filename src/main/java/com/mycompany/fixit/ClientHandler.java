@@ -7,6 +7,7 @@ import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,6 +26,8 @@ public class ClientHandler implements Runnable {
     private final Inventory inventory;
     private static final Map<String, CopyOnWriteArrayList<Order>> ordersByUser =
             new ConcurrentHashMap<>();
+    private static final RepairTicketStore ticketStore =
+            new RepairTicketStore(Path.of("data", "repair-tickets.tsv"));
 
     public volatile PrintWriter out;
     private BufferedReader in;
@@ -67,6 +70,10 @@ public class ClientHandler implements Runnable {
                     handleCancel(request.substring("CANCEL:".length()).trim());
                 } else if (request.equals("GET_ORDERS")) {
                     sendOrderHistory();
+                } else if (request.startsWith("TICKET_CREATE:")) {
+                    handleCreateTicket(request.substring("TICKET_CREATE:".length()));
+                } else if (request.equals("GET_TICKETS")) {
+                    sendRepairTickets();
                 } else {
                     send("STATUS:UNKNOWN_COMMAND");
                 }
@@ -255,6 +262,49 @@ public class ClientHandler implements Runnable {
         send("CANCEL_OK:" + orderId);
         broadcastStock();
         sendOrderHistory();
+    }
+
+    /**
+     * Creates a service request for the identity registered on this socket.
+     * Payload fields are URL-encoded to prevent delimiter injection.
+     */
+    private void handleCreateTicket(String payload) {
+        String[] fields = payload.split("\\|", -1);
+        if (fields.length != 3) {
+            send("TICKET_FAIL:invalid request");
+            return;
+        }
+        try {
+            String device = Protocol.dec(fields[0]).trim();
+            String issue = Protocol.dec(fields[1]).trim();
+            String priority = Protocol.dec(fields[2]).trim();
+            if (device.isEmpty() || device.length() > 100
+                    || issue.isEmpty() || issue.length() > 500
+                    || priority.length() > 20) {
+                throw new IllegalArgumentException("invalid ticket fields");
+            }
+            RepairTicket ticket = ticketStore.create(username, device, issue, priority);
+            send("TICKET_OK:" + Protocol.enc(ticket.getTicketId()));
+        } catch (RuntimeException ex) {
+            send("TICKET_FAIL:please check the device and issue details");
+        }
+    }
+
+    private void sendRepairTickets() {
+        StringBuilder body = new StringBuilder("TICKETS:");
+        boolean first = true;
+        for (RepairTicket ticket : ticketStore.forCustomer(username)) {
+            if (!first) body.append(';');
+            first = false;
+            body.append(String.join("~",
+                    Protocol.enc(ticket.getTicketId()),
+                    Protocol.enc(ticket.getDeviceModel()),
+                    Protocol.enc(ticket.getIssueSummary()),
+                    Protocol.enc(ticket.getPriority()),
+                    ticket.getStatus().name(),
+                    Protocol.enc(ticket.getCreatedAt().toString())));
+        }
+        send(body.toString());
     }
 
     private void sendOrderHistory() {

@@ -144,6 +144,8 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         actions.setOpaque(false);
         JButton guides = headerAction("Repair guides");
         guides.addActionListener(e -> openRepairGuides());
+        JButton repairService = headerAction("Repair service");
+        repairService.addActionListener(e -> openRepairService());
         JButton orders = headerAction("My orders");
         orders.addActionListener(e -> openOrderHistory());
         JButton cartButton = headerAction("Cart");
@@ -157,6 +159,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         cartCount.setPreferredSize(new Dimension(21, 21));
         cartButton.add(cartCount);
         actions.add(guides);
+        actions.add(repairService);
         actions.add(orders);
         actions.add(cartButton);
 
@@ -575,6 +578,86 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         frame.toFront();
     }
 
+    private void openRepairService() {
+        Object[] options = {"Create a repair request", "View my requests", "Cancel"};
+        int choice = JOptionPane.showOptionDialog(this,
+                "Choose how you would like FixIT to help.",
+                "Repair service", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                null, options, options[0]);
+        if (choice == 0) createRepairRequest();
+        else if (choice == 1) requestRepairTickets();
+    }
+
+    private void createRepairRequest() {
+        JTextField device = new JTextField();
+        JTextArea issue = new JTextArea(4, 24);
+        issue.setLineWrap(true);
+        issue.setWrapStyleWord(true);
+        JComboBox<String> priority = new JComboBox<>(new String[]{"Standard", "Low", "High"});
+
+        JPanel form = new JPanel(new GridLayout(0, 1, 6, 6));
+        form.add(new JLabel("Device model"));
+        form.add(device);
+        form.add(new JLabel("Describe the issue"));
+        form.add(new JScrollPane(issue));
+        form.add(new JLabel("Priority"));
+        form.add(priority);
+
+        int result = JOptionPane.showConfirmDialog(this, form, "New repair request",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) return;
+
+        String model = device.getText().trim();
+        String description = issue.getText().trim();
+        if (model.isEmpty() || description.isEmpty()
+                || model.length() > 100 || description.length() > 500) {
+            JOptionPane.showMessageDialog(this,
+                    "Enter a device model and an issue description (maximum 100 and 500 characters).",
+                    "Check your details", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        synchronized (out) {
+            out.println("TICKET_CREATE:" + Protocol.enc(model) + "|"
+                    + Protocol.enc(description) + "|" + Protocol.enc((String) priority.getSelectedItem()));
+        }
+        showToast("Sending your repair request...");
+    }
+
+    private void requestRepairTickets() {
+        synchronized (out) { out.println("GET_TICKETS"); }
+        showToast("Loading your repair requests...");
+    }
+
+    private void showRepairTickets(String payload) {
+        StringBuilder summary = new StringBuilder();
+        if (payload == null || payload.isBlank()) {
+            summary.append("You have no repair requests yet.");
+        } else {
+            for (String record : payload.split(";")) {
+                if (record.isBlank()) continue;
+                String[] fields = record.split("~", -1);
+                if (fields.length != 6) continue;
+                try {
+                    summary.append("Ticket ").append(Protocol.dec(fields[0])).append("\n")
+                            .append(Protocol.dec(fields[1])).append(" — ")
+                            .append(fields[4]).append(" / ")
+                            .append(Protocol.dec(fields[3])).append("\n")
+                            .append(Protocol.dec(fields[2])).append("\n")
+                            .append(Protocol.dec(fields[5])).append("\n\n");
+                } catch (RuntimeException malformed) {
+                    // Ignore malformed records; the server remains the source of truth.
+                }
+            }
+            if (summary.length() == 0) summary.append("No readable repair requests were returned.");
+        }
+        JTextArea area = new JTextArea(summary.toString(), 12, 42);
+        area.setEditable(false);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        JOptionPane.showMessageDialog(this, new JScrollPane(area),
+                "My repair requests", JOptionPane.INFORMATION_MESSAGE);
+    }
+
     private void openOrderHistory() {
         if (orderHistoryFrame == null || !orderHistoryFrame.isDisplayable()) {
             orderHistoryFrame = new OrderHistoryFrame(orderHistory, out, username);
@@ -642,6 +725,18 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
                                 orderHistoryFrame.refreshFromServer(new ArrayList<>(freshOrders));
                             }
                         });
+                    } else if (line.startsWith("TICKET_OK:")) {
+                        String ticketId = Protocol.dec(line.substring("TICKET_OK:".length()));
+                        SwingUtilities.invokeLater(() -> {
+                            showToast("Repair request created: " + ticketId);
+                            requestRepairTickets();
+                        });
+                    } else if (line.startsWith("TICKET_FAIL:")) {
+                        String reason = line.substring("TICKET_FAIL:".length());
+                        SwingUtilities.invokeLater(() -> showToast("Repair request failed: " + reason));
+                    } else if (line.startsWith("TICKETS:")) {
+                        String payload = line.substring("TICKETS:".length());
+                        SwingUtilities.invokeLater(() -> showRepairTickets(payload));
                     } else if (line.startsWith("STATUS:")) {
                         String statusText = line.substring("STATUS:".length());
                         SwingUtilities.invokeLater(() -> {
