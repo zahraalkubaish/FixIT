@@ -83,6 +83,20 @@ public class Cart {
         return added;
     }
 
+    /** Updates one line quantity without exceeding the latest known stock. */
+    public boolean updateQuantity(String name, int requestedQuantity) {
+        boolean changed = false;
+        synchronized (this) {
+            Line line = lines.get(name);
+            if (line == null) return false;
+            int next = Math.max(1, Math.min(requestedQuantity, line.stock));
+            changed = next != line.quantity;
+            line.quantity = next;
+        }
+        if (changed) fire(null);
+        return changed;
+    }
+
     /** Removes a whole line from the cart. */
     public void removeItem(String name) {
         boolean removed;
