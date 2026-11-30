@@ -43,6 +43,7 @@ public class CartFrame extends JFrame implements Cart.CartListener {
     private final JLabel emptyTitle = new JLabel("Your cart is taking a break");
     private final JLabel emptyCopy = new JLabel("Explore the collection and add the tools you need.");
     private final JPanel emptyPanel = new JPanel(new GridLayout(0, 1, 0, 9));
+    private final JPanel tableArea = new JPanel(new java.awt.CardLayout());
     private final JButton orderButton = new JButton("Continue to confirmation  →");
     private final JButton decreaseButton = new JButton("−");
     private final JButton increaseButton = new JButton("+");
@@ -122,7 +123,10 @@ public class CartFrame extends JFrame implements Cart.CartListener {
         scroll.setBorder(BorderFactory.createLineBorder(LINE));
         scroll.getViewport().setBackground(Color.WHITE);
         itemsPanel.add(listHeading, BorderLayout.NORTH);
-        itemsPanel.add(scroll, BorderLayout.CENTER);
+        tableArea.setOpaque(false);
+        tableArea.add(scroll, "items");
+        tableArea.add(emptyPanel, "empty");
+        itemsPanel.add(tableArea, BorderLayout.CENTER);
 
         emptyPanel.setOpaque(true);
         emptyPanel.setBackground(Color.WHITE);
@@ -216,6 +220,9 @@ public class CartFrame extends JFrame implements Cart.CartListener {
         footer.add(continueButton, BorderLayout.WEST);
         footer.add(noteLabel, BorderLayout.EAST);
 
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) updateSelectionActions();
+        });
         decreaseButton.addActionListener(e -> changeSelectedQuantity(-1));
         increaseButton.addActionListener(e -> changeSelectedQuantity(1));
         removeButton.addActionListener(e -> removeSelected());
@@ -321,23 +328,24 @@ public class CartFrame extends JFrame implements Cart.CartListener {
         totalLabel.setText(String.format(java.util.Locale.ROOT, "%.2f SAR", cart.getTotal()));
         itemCountLabel.setText(count + (count == 1 ? " item" : " items"));
         orderButton.setEnabled(!lines.isEmpty());
-        boolean hasSelection = table.getSelectedRow() >= 0;
+        updateSelectionActions();
+        updateEmptyState();
+    }
+
+    private void updateSelectionActions() {
+        boolean hasSelection = table.getSelectedRow() >= 0 && !cart.isEmpty();
         decreaseButton.setEnabled(hasSelection);
         increaseButton.setEnabled(hasSelection);
         removeButton.setEnabled(hasSelection);
-        updateEmptyState();
     }
 
     private void updateEmptyState() {
         boolean empty = cart.isEmpty();
-        table.setVisible(!empty);
-        emptyPanel.setVisible(empty);
+        ((java.awt.CardLayout) tableArea.getLayout()).show(tableArea, empty ? "empty" : "items");
         if (empty) {
             noteLabel.setText("Your cart is empty. Add something useful to get started.");
             orderButton.setEnabled(false);
-            decreaseButton.setEnabled(false);
-            increaseButton.setEnabled(false);
-            removeButton.setEnabled(false);
+            updateSelectionActions();
         }
     }
 
