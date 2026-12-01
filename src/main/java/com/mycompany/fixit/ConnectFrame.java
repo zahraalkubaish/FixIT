@@ -156,23 +156,27 @@ public class ConnectFrame extends JFrame {
         overline.setAlignmentX(CENTER_ALIGNMENT);
         overline.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
 
-        JLabel title = new JLabel("<html><div style='width:360px; text-align:center'>Let's get you connected.</div></html>", SwingConstants.CENTER);
+        // Keep the heading as plain text so Swing does not clip its HTML view.
+        JLabel title = new JLabel("Let's get you connected.", SwingConstants.CENTER);
         title.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         title.setForeground(TEXT);
-        title.setFont(new Font("SansSerif", Font.BOLD, 24));
+        title.setFont(new Font("SansSerif", Font.BOLD, 22));
         title.setHorizontalAlignment(SwingConstants.CENTER);
         title.setAlignmentX(CENTER_ALIGNMENT);
-        title.setPreferredSize(new Dimension(370, 38));
-        title.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        title.setPreferredSize(new Dimension(370, 46));
+        title.setMinimumSize(new Dimension(370, 46));
+        title.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
 
-        JLabel sub = new JLabel("<html><div style='width:360px; text-align:center'>Enter your display name<br>and server details to open the store.</div></html>");
+        // Give the two-line instruction enough vertical room to render in full.
+        JLabel sub = new JLabel("<html><div style='text-align:center'>Enter your display name<br>and server details to open the store.</div></html>");
         sub.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         sub.setForeground(MUTED);
         sub.setFont(new Font("SansSerif", Font.PLAIN, 12));
         sub.setHorizontalAlignment(SwingConstants.CENTER);
         sub.setAlignmentX(CENTER_ALIGNMENT);
-        sub.setPreferredSize(new Dimension(370, 42));
-        sub.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        sub.setPreferredSize(new Dimension(370, 50));
+        sub.setMinimumSize(new Dimension(370, 50));
+        sub.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
 
         card.add(overline);
         card.add(Box.createVerticalStrut(10));
