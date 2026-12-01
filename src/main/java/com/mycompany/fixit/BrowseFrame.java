@@ -267,15 +267,20 @@ private void openCart() {
 
 
 private void setImage(javax.swing.JLabel label, String imagePath) {
-    java.net.URL url = getClass().getResource("/com/mycompany/fixit/images/" + imagePath);
-    if (url == null) {
-        label.setText("[ no image ]");
+    java.awt.image.BufferedImage original = ProductImages.load(imagePath);
+    label.setText("");
+    label.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+    if (original == null) {
+        label.setIcon(ProductImages.fallbackIcon(imagePath, 80));
+        label.setToolTipText("Illustrated preview: " + imagePath);
         return;
     }
-    javax.swing.ImageIcon icon = new javax.swing.ImageIcon(url);
-    java.awt.Image scaled = icon.getImage().getScaledInstance(80, 80, java.awt.Image.SCALE_SMOOTH);
-    label.setText("");
+    double scale = Math.min(80.0 / original.getWidth(), 80.0 / original.getHeight());
+    int width = Math.max(1, (int) Math.round(original.getWidth() * scale));
+    int height = Math.max(1, (int) Math.round(original.getHeight() * scale));
+    java.awt.Image scaled = original.getScaledInstance(width, height, java.awt.Image.SCALE_SMOOTH);
     label.setIcon(new javax.swing.ImageIcon(scaled));
+    label.setToolTipText(imagePath);
 }
     /**
      * This method is called from within the constructor to initialize the form.
