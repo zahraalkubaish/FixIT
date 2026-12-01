@@ -59,7 +59,6 @@ public final class PartPassportFrame extends JFrame {
         });
         hostField.setToolTipText("Enter the computer's Wi-Fi IPv4 address so a phone on the same network can open the passport.");
         build(port);
-        requestBatches();
     }
 
     private void build(int port) {
@@ -128,6 +127,9 @@ public final class PartPassportFrame extends JFrame {
                 new EmptyBorder(9, 13, 9, 13)));
         return b;
     }
+
+    /** Request the initial batch snapshot after this frame is registered with its owner. */
+    public void loadBatches() { requestBatches(); }
 
     private void requestBatches() { send("PART_BATCH_LIST"); }
     private void send(String line) { synchronized (out) { out.println(line); } }
