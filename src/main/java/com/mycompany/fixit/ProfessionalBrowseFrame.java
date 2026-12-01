@@ -365,7 +365,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
                 int width = productScroll.getViewport().getWidth();
                 // Keep three useful product cards on normal desktop widths,
                 // then gracefully reduce columns as the available area narrows.
-                int columns = width >= 760 ? 3 : width >= 500 ? 2 : 1;
+                int columns = width >= 700 ? 3 : width >= 450 ? 2 : 1;
                 GridLayout layout = (GridLayout) productGrid.getLayout();
                 if (layout.getColumns() != columns) {
                     layout.setColumns(columns);
@@ -473,6 +473,8 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         ProductCard card = new ProductCard(animate, index);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(13, 13, 14, 13));
+        card.setPreferredSize(new Dimension(250, 356));
+        card.setMinimumSize(new Dimension(190, 356));
 
         JPanel topLine = new JPanel(new BorderLayout());
         topLine.setOpaque(false);
@@ -493,40 +495,24 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         artwork.setMinimumSize(new Dimension(0, 118));
         JLabel image = new JLabel();
         image.setHorizontalAlignment(SwingConstants.CENTER);
-        java.net.URL imageUrl = getClass().getResource(
-                "/com/mycompany/fixit/images/" + item.getImagePath());
-
-        // Also support running the project directly from an IDE source checkout.
-        // In that case Maven resources may not yet have been copied to target/classes.
-        if (imageUrl == null) {
-            java.io.File sourceImage = new java.io.File(
-                    "src/main/resources/com/mycompany/fixit/images/" + item.getImagePath());
-            if (!sourceImage.isFile()) {
-                sourceImage = new java.io.File("images/" + item.getImagePath());
-            }
-            if (sourceImage.isFile()) {
-                try { imageUrl = sourceImage.toURI().toURL(); }
-                catch (java.net.MalformedURLException ignored) { }
-            }
-        }
-
-        if (imageUrl != null) {
-            ImageIcon source = new ImageIcon(imageUrl);
-            Image original = source.getImage();
-            int originalWidth = source.getIconWidth();
-            int originalHeight = source.getIconHeight();
-            if (originalWidth > 0 && originalHeight > 0) {
-                double fit = Math.min(136.0 / originalWidth, 112.0 / originalHeight);
-                int imageWidth = Math.max(1, (int) Math.round(originalWidth * fit));
-                int imageHeight = Math.max(1, (int) Math.round(originalHeight * fit));
-                Image scaled = original.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
-                image.setIcon(new ImageIcon(scaled));
-                image.setToolTipText(item.getName());
-            } else {
-                image.setIcon(new CategoryArtwork(item.getCategory(), item.getName()));
-            }
+        java.awt.image.BufferedImage original = ProductImages.load(item.getImagePath());
+        if (original != null) {
+            double fit = Math.min(136.0 / original.getWidth(), 112.0 / original.getHeight());
+            int imageWidth = Math.max(1, (int) Math.round(original.getWidth() * fit));
+            int imageHeight = Math.max(1, (int) Math.round(original.getHeight() * fit));
+            Image scaled = original.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
+            image.setIcon(new ImageIcon(scaled));
+            image.setToolTipText(item.getName());
+            image.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            image.addMouseListener(new MouseAdapter() {
+                @Override public void mouseClicked(MouseEvent event) {
+                    showProductImageZoom(item.getName(), original);
+                }
+            });
         } else {
+            // A visible product-specific illustration is preferable to a text placeholder.
             image.setIcon(new CategoryArtwork(item.getCategory(), item.getName()));
+            image.setToolTipText(item.getName() + " — illustrated preview");
         }
         artwork.add(image);
 
