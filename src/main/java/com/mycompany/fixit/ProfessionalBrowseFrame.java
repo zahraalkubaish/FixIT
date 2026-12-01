@@ -1060,9 +1060,54 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
             g.setColor(NAVY_2);
             g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             if (category.equals(Inventory.CAT_REPAIR)) {
-                g.drawLine(x + 40, y + 65, x + 70, y + 34);
-                g.drawLine(x + 63, y + 29, x + 77, y + 43);
-                g.drawLine(x + 36, y + 60, x + 45, y + 69);
+                String tool = name.toLowerCase(java.util.Locale.ROOT);
+                if (tool.contains("screwdriver")) {
+                    g.drawLine(x + 43, y + 65, x + 69, y + 39);
+                    g.drawRoundRect(x + 62, y + 24, 22, 15, 7, 7);
+                    g.drawLine(x + 39, y + 69, x + 34, y + 74);
+                } else if (tool.contains("wrist strap")) {
+                    g.drawOval(x + 34, y + 26, 44, 44);
+                    g.drawOval(x + 46, y + 38, 20, 20);
+                    g.drawLine(x + 72, y + 58, x + 84, y + 70);
+                } else if (tool.contains("mat")) {
+                    g.drawRoundRect(x + 25, y + 30, 62, 39, 5, 5);
+                    g.drawLine(x + 35, y + 40, x + 77, y + 40);
+                    g.drawOval(x + 52, y + 51, 8, 8);
+                } else if (tool.contains("spudger")) {
+                    g.drawLine(x + 34, y + 65, x + 75, y + 31);
+                    g.drawLine(x + 72, y + 29, x + 82, y + 27);
+                    g.drawLine(x + 34, y + 65, x + 29, y + 73);
+                    g.drawLine(x + 48, y + 53, x + 55, y + 61);
+                } else if (tool.contains("tray")) {
+                    g.drawRoundRect(x + 27, y + 31, 58, 39, 6, 6);
+                    g.drawOval(x + 40, y + 42, 10, 10);
+                    g.drawOval(x + 61, y + 48, 9, 9);
+                } else if (tool.contains("multimeter")) {
+                    g.drawRoundRect(x + 38, y + 20, 38, 56, 6, 6);
+                    g.drawRoundRect(x + 44, y + 28, 26, 13, 2, 2);
+                    g.drawOval(x + 49, y + 48, 16, 16);
+                } else if (tool.contains("crimping")) {
+                    g.drawLine(x + 43, y + 67, x + 68, y + 39);
+                    g.drawLine(x + 68, y + 39, x + 79, y + 26);
+                    g.drawLine(x + 43, y + 67, x + 29, y + 78);
+                    g.drawLine(x + 68, y + 39, x + 84, y + 47);
+                } else if (tool.contains("tester")) {
+                    g.drawRoundRect(x + 32, y + 27, 48, 46, 6, 6);
+                    g.drawRoundRect(x + 43, y + 35, 26, 12, 2, 2);
+                    g.drawLine(x + 43, y + 57, x + 69, y + 57);
+                } else if (tool.contains("paste")) {
+                    g.drawRoundRect(x + 43, y + 23, 28, 47, 5, 5);
+                    g.drawLine(x + 49, y + 23, x + 65, y + 23);
+                    g.drawLine(x + 49, y + 37, x + 65, y + 37);
+                } else if (tool.contains("duster")) {
+                    g.drawRoundRect(x + 40, y + 29, 30, 43, 8, 8);
+                    g.drawLine(x + 55, y + 29, x + 55, y + 18);
+                    g.drawLine(x + 55, y + 18, x + 77, y + 18);
+                    g.drawLine(x + 77, y + 18, x + 83, y + 13);
+                } else {
+                    g.drawLine(x + 40, y + 65, x + 70, y + 34);
+                    g.drawLine(x + 63, y + 29, x + 77, y + 43);
+                }
             } else if (category.equals(Inventory.CAT_NET)) {
                 g.drawRoundRect(x + 34, y + 29, 44, 36, 6, 6);
                 g.drawLine(x + 42, y + 23, x + 42, y + 29);
