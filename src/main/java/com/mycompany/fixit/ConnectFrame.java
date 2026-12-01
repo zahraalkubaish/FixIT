@@ -142,7 +142,7 @@ public class ConnectFrame extends JFrame {
         RoundedPanel card = new RoundedPanel();
         card.setBackground(Color.WHITE);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBorder(new EmptyBorder(38, 38, 34, 38));
+        card.setBorder(new EmptyBorder(30, 30, 30, 30));
         card.setPreferredSize(new Dimension(430, 520));
 
         JLabel overline = new JLabel("WELCOME TO FIXIT", SwingConstants.CENTER);
@@ -150,18 +150,21 @@ public class ConnectFrame extends JFrame {
         overline.setFont(new Font("SansSerif", Font.BOLD, 9));
         overline.setHorizontalAlignment(SwingConstants.CENTER);
         overline.setAlignmentX(LEFT_ALIGNMENT);
+        overline.setMaximumSize(new Dimension(Integer.MAX_VALUE, overline.getPreferredSize().height));
 
         JLabel title = new JLabel("Let's get you connected.", SwingConstants.CENTER);
         title.setForeground(TEXT);
         title.setFont(new Font("SansSerif", Font.BOLD, 23));
         title.setHorizontalAlignment(SwingConstants.CENTER);
         title.setAlignmentX(LEFT_ALIGNMENT);
+        title.setMaximumSize(new Dimension(Integer.MAX_VALUE, title.getPreferredSize().height));
 
         JLabel sub = new JLabel("<html><div style='text-align:center'>Enter your display name<br>and server details to open the store.</div></html>");
         sub.setForeground(MUTED);
         sub.setFont(new Font("SansSerif", Font.PLAIN, 11));
         sub.setHorizontalAlignment(SwingConstants.CENTER);
         sub.setAlignmentX(LEFT_ALIGNMENT);
+        sub.setMaximumSize(new Dimension(Integer.MAX_VALUE, sub.getPreferredSize().height));
 
         card.add(overline);
         card.add(Box.createVerticalStrut(10));
@@ -172,6 +175,7 @@ public class ConnectFrame extends JFrame {
         card.add(fieldLabel("DISPLAY NAME"));
         card.add(Box.createVerticalStrut(7));
         styleField(usernameField, "e.g. Zahra");
+        usernameField.setAlignmentX(LEFT_ALIGNMENT);
         card.add(usernameField);
         card.add(Box.createVerticalStrut(20));
 
@@ -197,6 +201,7 @@ public class ConnectFrame extends JFrame {
         portGroup.add(portField);
         serverRow.add(hostGroup);
         serverRow.add(portGroup);
+        serverRow.setAlignmentX(LEFT_ALIGNMENT);
         serverRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
         card.add(serverRow);
         card.add(Box.createVerticalStrut(26));
@@ -274,6 +279,7 @@ public class ConnectFrame extends JFrame {
         field.setBackground(new Color(249, 250, 251));
         field.setPreferredSize(new Dimension(100, 42));
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        field.setAlignmentX(LEFT_ALIGNMENT);
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(224, 229, 234)),
                 new EmptyBorder(10, 12, 10, 12)));
