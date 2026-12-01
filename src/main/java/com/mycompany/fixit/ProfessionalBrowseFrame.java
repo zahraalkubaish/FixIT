@@ -10,6 +10,7 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
+import javax.swing.Scrollable;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -42,10 +43,10 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
     private CartFrame cartFrame;
     private OrderHistoryFrame orderHistoryFrame;
     private PartPassportFrame partPassportFrame;
-    private final JPanel productGrid = new JPanel(new GridLayout(0, 3, 18, 18));
+    private final JPanel productGrid = new ResponsiveProductGrid();
     private final JTextField searchField = new JTextField();
     private final JLabel resultCount = new JLabel();
-    private final JLabel cartCount = new JLabel("0");
+    private final CartCountBadge cartCount = new CartCountBadge();
     private final JLabel toast = new JLabel(" ");
     private final JLabel connectionStatus = new JLabel("●  Connected");
     private final JPanel categoryRail = new JPanel();
@@ -63,9 +64,10 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
 
         productScroll = new JScrollPane(productGrid);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setMinimumSize(new Dimension(1080, 740));
+        setMinimumSize(new Dimension(980, 680));
         setSize(1320, 860);
         setLocationRelativeTo(null);
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         cart.addListener(this);
         buildInterface();
@@ -161,12 +163,10 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         JButton cartButton = headerAction("Cart");
         cartButton.setForeground(GOLD);
         cartButton.addActionListener(e -> openCart());
-        cartCount.setForeground(NAVY);
-        cartCount.setBackground(GOLD);
-        cartCount.setOpaque(true);
-        cartCount.setHorizontalAlignment(SwingConstants.CENTER);
-        cartCount.setFont(new Font("SansSerif", Font.BOLD, 10));
-        cartCount.setPreferredSize(new Dimension(21, 21));
+        cartButton.setIcon(new CartIcon());
+        cartButton.setIconTextGap(7);
+        cartCount.setText("0");
+        cartCount.setToolTipText("Items in your cart");
         cartButton.add(cartCount);
         actions.add(guides);
         actions.add(passports);
@@ -356,12 +356,16 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         productScroll.setBorder(BorderFactory.createEmptyBorder());
         productScroll.setOpaque(false);
         productScroll.getViewport().setOpaque(false);
+        productScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        productScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         productScroll.getVerticalScrollBar().setUnitIncrement(22);
         productScroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
         productScroll.getViewport().addComponentListener(new ComponentAdapter() {
             @Override public void componentResized(ComponentEvent event) {
                 int width = productScroll.getViewport().getWidth();
-                int columns = width >= 980 ? 3 : width >= 560 ? 2 : 1;
+                // Keep three useful product cards on normal desktop widths,
+                // then gracefully reduce columns as the available area narrows.
+                int columns = width >= 760 ? 3 : width >= 500 ? 2 : 1;
                 GridLayout layout = (GridLayout) productGrid.getLayout();
                 if (layout.getColumns() != columns) {
                     layout.setColumns(columns);
@@ -389,8 +393,8 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         HeroPanel hero = new HeroPanel();
         hero.setLayout(new BorderLayout());
         hero.setBorder(new EmptyBorder(22, 32, 22, 30));
-        hero.setPreferredSize(new Dimension(0, 224));
-        hero.setMinimumSize(new Dimension(0, 224));
+        hero.setPreferredSize(new Dimension(0, 230));
+        hero.setMinimumSize(new Dimension(0, 230));
 
         JPanel copy = new JPanel();
         copy.setOpaque(false);
@@ -400,7 +404,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         tag.setFont(new Font("SansSerif", Font.BOLD, 9));
         JLabel headline = new JLabel("<html>Make every repair<br>count.</html>");
         headline.setForeground(WHITE);
-        headline.setFont(new Font("SansSerif", Font.BOLD, 28));
+        headline.setFont(new Font("SansSerif", Font.BOLD, 32));
         JLabel desc = new JLabel("Professional tools. Essential components. Smarter work.");
         desc.setForeground(new Color(211, 220, 228));
         desc.setFont(new Font("SansSerif", Font.PLAIN, 11));
@@ -484,9 +488,9 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         JPanel artwork = new JPanel(new GridBagLayout());
         artwork.setOpaque(true);
         artwork.setBackground(new Color(247, 248, 249));
-        artwork.setPreferredSize(new Dimension(250, 158));
-        artwork.setMaximumSize(new Dimension(Integer.MAX_VALUE, 158));
-        artwork.setMinimumSize(new Dimension(180, 158));
+        artwork.setPreferredSize(new Dimension(200, 132));
+        artwork.setMaximumSize(new Dimension(Integer.MAX_VALUE, 132));
+        artwork.setMinimumSize(new Dimension(0, 118));
         JLabel image = new JLabel();
         image.setHorizontalAlignment(SwingConstants.CENTER);
         java.net.URL imageUrl = getClass().getResource(
@@ -494,24 +498,20 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         if (imageUrl != null) {
             ImageIcon source = new ImageIcon(imageUrl);
             Image original = source.getImage();
-            double fit = Math.min(154.0 / original.getWidth(null), 132.0 / original.getHeight(null));
+            double fit = Math.min(136.0 / original.getWidth(null), 112.0 / original.getHeight(null));
             int imageWidth = Math.max(1, (int) Math.round(original.getWidth(null) * fit));
             int imageHeight = Math.max(1, (int) Math.round(original.getHeight(null) * fit));
             Image scaled = original.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
             image.setIcon(new ImageIcon(scaled));
-            image.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            image.setToolTipText("Click to enlarge product image");
-            image.addMouseListener(new MouseAdapter() {
-                @Override public void mouseClicked(MouseEvent event) {
-                    showProductImageZoom(item.getName(), original);
-                }
-            });
+            image.setToolTipText(item.getName());
         } else {
             image.setIcon(new CategoryArtwork(item.getCategory(), item.getName()));
         }
         artwork.add(image);
 
-        JLabel name = new JLabel("<html><div style='width:250px'>" + escapeHtml(item.getName()) + "</div></html>");
+        JLabel name = new JLabel("<html><div style='width:190px;text-align:center'>" + escapeHtml(item.getName()) + "</div></html>");
+        name.setHorizontalAlignment(SwingConstants.CENTER);
+        name.setAlignmentX(Component.CENTER_ALIGNMENT);
         name.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
         name.setForeground(TEXT);
         name.setFont(new Font("SansSerif", Font.BOLD, 14));
@@ -865,6 +865,77 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
             connectionStatus.setForeground(new Color(255, 160, 150));
             showToast("Server connection lost. Please reconnect.");
         });
+    }
+
+    /**
+     * Makes the product grid follow the viewport width instead of its children,
+     * preventing horizontal scrolling while allowing the column count to adapt.
+     */
+    private static final class ResponsiveProductGrid extends JPanel implements Scrollable {
+        ResponsiveProductGrid() {
+            super(new GridLayout(0, 3, 18, 18));
+        }
+
+        @Override public Dimension getPreferredScrollableViewportSize() {
+            return new Dimension(720, 480);
+        }
+
+        @Override public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 22;
+        }
+
+        @Override public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return Math.max(visibleRect.height - 22, 22);
+        }
+
+        @Override public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+
+    /** Circular quantity badge paired with a clear basket icon. */
+    private static final class CartCountBadge extends JLabel {
+        CartCountBadge() {
+            setHorizontalAlignment(SwingConstants.CENTER);
+            setForeground(NAVY);
+            setFont(new Font("SansSerif", Font.BOLD, 10));
+            setPreferredSize(new Dimension(21, 21));
+            setMinimumSize(new Dimension(21, 21));
+        }
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(GOLD);
+            g.fillOval(0, 0, getWidth() - 1, getHeight() - 1);
+            g.dispose();
+            super.paintComponent(graphics);
+        }
+    }
+
+    /** Simple line-art shopping basket icon for the storefront header. */
+    private static final class CartIcon implements Icon {
+        @Override public int getIconWidth() { return 21; }
+        @Override public int getIconHeight() { return 21; }
+        @Override public void paintIcon(Component c, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(GOLD);
+            g.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.drawLine(x + 3, y + 5, x + 6, y + 5);
+            g.drawLine(x + 6, y + 5, x + 8, y + 15);
+            g.drawLine(x + 8, y + 15, x + 17, y + 15);
+            g.drawLine(x + 17, y + 15, x + 19, y + 8);
+            g.drawLine(x + 7, y + 8, x + 19, y + 8);
+            g.drawLine(x + 10, y + 8, x + 11, y + 13);
+            g.drawLine(x + 15, y + 8, x + 14, y + 13);
+            g.drawOval(x + 9, y + 17, 2, 2);
+            g.drawOval(x + 16, y + 17, 2, 2);
+            g.dispose();
+        }
     }
 
     /** Dark gradient hero with a restrained decorative tool-inspired motif. */
