@@ -103,7 +103,7 @@ public final class ProductImages {
     private static String safeFileName(String imagePath) {
         if (imagePath == null) return null;
         String name = imagePath.trim();
-        if (name.isEmpty() || name.contains("/") || name.contains("\\\\")
+        if (name.isEmpty() || name.contains("/") || name.indexOf(92) >= 0
                 || name.equals(".") || name.equals("..") || name.contains("..")) return null;
         return name;
     }
