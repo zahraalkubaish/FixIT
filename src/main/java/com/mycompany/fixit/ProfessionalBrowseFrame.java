@@ -767,6 +767,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         }
         partPassportFrame.setVisible(true);
         partPassportFrame.toFront();
+        partPassportFrame.loadBatches();
     }
 
     private void openOrderHistory() {
