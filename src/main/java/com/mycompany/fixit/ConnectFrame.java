@@ -138,14 +138,14 @@ public class ConnectFrame extends JFrame {
         JPanel area = new JPanel(new GridBagLayout());
         area.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         area.setBackground(CANVAS);
-        area.setBorder(new EmptyBorder(20, 16, 20, 16));
+        area.setBorder(new EmptyBorder(28, 24, 28, 24));
 
         RoundedPanel card = new RoundedPanel();
         card.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         card.setBackground(Color.WHITE);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         // 430px outer card - 60px horizontal padding = 370px usable form width.
-        card.setBorder(new EmptyBorder(30, 30, 28, 30));
+        card.setBorder(new EmptyBorder(38, 38, 34, 38));
         card.setPreferredSize(new Dimension(430, 520));
         card.setMinimumSize(new Dimension(360, 500));
 
