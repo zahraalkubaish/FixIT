@@ -39,9 +39,9 @@ jobs:
           java-version: "17"
           cache: maven
       - name: Install image processing dependency
-        run: python3 -m pip install --user Pillow
+        run: python3 -m venv .venv && .venv/bin/pip install Pillow
       - name: Download real repair-tool product photos
-        run: python3 scripts/download_product_photos.py
+        run: .venv/bin/python scripts/download_product_photos.py
       - name: Commit downloaded product photos to this branch
         run: |
           git config user.name "github-actions[bot]"
