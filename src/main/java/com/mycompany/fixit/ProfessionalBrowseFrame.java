@@ -238,6 +238,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         addCategoryButton(Inventory.CAT_NET, "⌁");
         addCategoryButton(Inventory.CAT_ACC, "◇");
         addCategoryButton(Inventory.CAT_REPAIR, "⚒");
+        refreshCategoryButtons();
         side.add(categoryRail);
 
         side.add(Box.createVerticalStrut(30));
