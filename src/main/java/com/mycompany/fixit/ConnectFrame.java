@@ -151,22 +151,27 @@ public class ConnectFrame extends JFrame {
         JLabel overline = new JLabel("WELCOME TO FIXIT");
         overline.setForeground(new Color(184, 130, 34));
         overline.setFont(new Font("SansSerif", Font.BOLD, 9));
-        overline.setHorizontalAlignment(SwingConstants.LEFT);
-        overline.setAlignmentX(LEFT_ALIGNMENT);
+        overline.setHorizontalAlignment(SwingConstants.CENTER);
+        overline.setAlignmentX(CENTER_ALIGNMENT);
+        overline.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
 
-        JLabel title = new JLabel("<html><div style='width:330px'>Let's get you connected.</div></html>");
+        JLabel title = new JLabel("<html><div style='width:340px; text-align:center'>Let's get you connected.</div></html>");
         title.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         title.setForeground(TEXT);
-        title.setFont(new Font("SansSerif", Font.BOLD, 22));
-        title.setHorizontalAlignment(SwingConstants.LEFT);
-        title.setAlignmentX(LEFT_ALIGNMENT);
+        title.setFont(new Font("SansSerif", Font.BOLD, 24));
+        title.setHorizontalAlignment(SwingConstants.CENTER);
+        title.setAlignmentX(CENTER_ALIGNMENT);
+        title.setPreferredSize(new Dimension(350, 38));
+        title.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
 
-        JLabel sub = new JLabel("<html><div style='width:340px'>Enter your display name and server details to open the store.</div></html>");
+        JLabel sub = new JLabel("<html><div style='width:340px; text-align:center'>Enter your display name and server details<br>to open the store.</div></html>");
         sub.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         sub.setForeground(MUTED);
-        sub.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        sub.setHorizontalAlignment(SwingConstants.LEFT);
-        sub.setAlignmentX(LEFT_ALIGNMENT);
+        sub.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        sub.setHorizontalAlignment(SwingConstants.CENTER);
+        sub.setAlignmentX(CENTER_ALIGNMENT);
+        sub.setPreferredSize(new Dimension(350, 42));
+        sub.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
 
         card.add(overline);
         card.add(Box.createVerticalStrut(10));
