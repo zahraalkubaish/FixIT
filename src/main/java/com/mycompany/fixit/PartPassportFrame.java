@@ -24,10 +24,13 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
+import java.util.prefs.Preferences;
 
 /** Client UI for batch management, testing, repair linking, and QR passport access. */
 public final class PartPassportFrame extends JFrame {
     private static final java.awt.Color NAVY = new java.awt.Color(36, 52, 71);
+    private static final Preferences PREFS = Preferences.userNodeForPackage(PartPassportFrame.class);
+    private static final String LAN_HOST_KEY = "partPassport.lanHost";
     private final PrintWriter out;
     private final String defaultHost;
     private final int passportPort;
@@ -44,7 +47,16 @@ public final class PartPassportFrame extends JFrame {
         setMinimumSize(new Dimension(760, 560));
         setSize(900, 650);
         setLocationRelativeTo(null);
-        hostField = new JTextField(this.defaultHost, 18);
+        hostField = new JTextField(PREFS.get(LAN_HOST_KEY, this.defaultHost), 18);
+        hostField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            private void save() {
+                String value = hostField.getText().trim();
+                if (!value.isEmpty()) PREFS.put(LAN_HOST_KEY, value);
+            }
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { save(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { save(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { save(); }
+        });
         hostField.setToolTipText("Enter the computer's Wi-Fi IPv4 address so a phone on the same network can open the passport.");
         build(port);
         requestBatches();
@@ -278,7 +290,7 @@ public final class PartPassportFrame extends JFrame {
     private void processServerMessage(String line) {
         if (line.startsWith("PART_BATCHES:")) {
             String body = line.substring("PART_BATCHES:".length());
-            model.clear();
+            java.util.Map<String, BatchRow> refreshed = new java.util.LinkedHashMap<>();
             for (String record : body.split(";")) {
                 if (record.isBlank()) continue;
                 String[] f = record.split("~", -1);
@@ -286,8 +298,16 @@ public final class PartPassportFrame extends JFrame {
                 try {
                     BatchRow row = new BatchRow(Protocol.dec(f[0]), Protocol.dec(f[1]), Protocol.dec(f[2]),
                             Protocol.dec(f[3]), f[4], f[5], Integer.parseInt(f[6]), Protocol.dec(f[7]), Boolean.parseBoolean(f[8]));
-                    model.addElement(row);
+                    refreshed.putIfAbsent(row.id(), row);
                 } catch (RuntimeException ignored) { }
+            }
+            // Never blank a populated list because a malformed or incomplete response arrived.
+            if (!body.isBlank() && refreshed.isEmpty() && !model.isEmpty()) return;
+            String selectedId = batchList.getSelectedValue() == null ? null : batchList.getSelectedValue().id();
+            model.clear();
+            for (BatchRow row : refreshed.values()) {
+                model.addElement(row);
+                if (row.id().equals(selectedId)) batchList.setSelectedValue(row, true);
             }
         } else if (line.startsWith("PART_REPAIR_HISTORY:")) {
             showRepairHistory(line.substring("PART_REPAIR_HISTORY:".length()));
