@@ -184,25 +184,19 @@ public class ConnectFrame extends JFrame {
         card.add(Box.createVerticalStrut(8));
         card.add(sub);
         card.add(Box.createVerticalStrut(30));
-        JLabel displayNameLabel = fieldLabel("DISPLAY NAME");
-        displayNameLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
-        card.add(displayNameLabel);
+        card.add(fieldLabel("DISPLAY NAME"));
         card.add(Box.createVerticalStrut(7));
         styleField(usernameField, "e.g. Zahra");
-        usernameField.setAlignmentX(LEFT_ALIGNMENT);
         card.add(usernameField);
         card.add(Box.createVerticalStrut(20));
 
         JLabel serverLabel = fieldLabel("SERVER CONNECTION");
-        serverLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
         card.add(serverLabel);
         card.add(Box.createVerticalStrut(8));
 
         JPanel serverRow = new JPanel(new GridLayout(1, 2, 10, 0));
-        serverRow.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         serverRow.setOpaque(false);
         JPanel hostGroup = new JPanel();
-        hostGroup.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         hostGroup.setOpaque(false);
         hostGroup.setLayout(new BoxLayout(hostGroup, BoxLayout.Y_AXIS));
         hostGroup.add(smallLabel("HOST / IP ADDRESS"));
@@ -210,7 +204,6 @@ public class ConnectFrame extends JFrame {
         styleField(hostField, "127.0.0.1");
         hostGroup.add(hostField);
         JPanel portGroup = new JPanel();
-        portGroup.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         portGroup.setOpaque(false);
         portGroup.setLayout(new BoxLayout(portGroup, BoxLayout.Y_AXIS));
         portGroup.add(smallLabel("PORT"));
@@ -219,7 +212,6 @@ public class ConnectFrame extends JFrame {
         portGroup.add(portField);
         serverRow.add(hostGroup);
         serverRow.add(portGroup);
-        serverRow.setAlignmentX(LEFT_ALIGNMENT);
         serverRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
         card.add(serverRow);
         card.add(Box.createVerticalStrut(26));
