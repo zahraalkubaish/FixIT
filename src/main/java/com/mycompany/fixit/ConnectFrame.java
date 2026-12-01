@@ -32,8 +32,9 @@ public class ConnectFrame extends JFrame {
 
     public ConnectFrame() {
         super("FixIT | Welcome");
+        // Set orientation before creating layout managers and child components.
+        setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         buildInterface();
-        // Keep the welcome screen left-to-right even on systems using an RTL locale.
         applyComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(940, 640));
@@ -45,6 +46,7 @@ public class ConnectFrame extends JFrame {
         getContentPane().setBackground(CANVAS);
         setLayout(new BorderLayout());
         JPanel shell = new JPanel(new GridLayout(1, 2, 0, 0));
+        shell.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         shell.setBackground(CANVAS);
         shell.add(buildBrandSide());
         shell.add(buildConnectionSide());
@@ -54,6 +56,7 @@ public class ConnectFrame extends JFrame {
 
     private JComponent buildBrandSide() {
         BrandPanel hero = new BrandPanel();
+        hero.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         hero.setLayout(new BoxLayout(hero, BoxLayout.Y_AXIS));
         hero.setBorder(new EmptyBorder(54, 52, 42, 48));
 
@@ -133,14 +136,17 @@ public class ConnectFrame extends JFrame {
 
     private JComponent buildConnectionSide() {
         JPanel area = new JPanel(new GridBagLayout());
+        area.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         area.setBackground(CANVAS);
-        area.setBorder(new EmptyBorder(28, 24, 28, 24));
+        area.setBorder(new EmptyBorder(20, 16, 20, 16));
 
         RoundedPanel card = new RoundedPanel();
+        card.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         card.setBackground(Color.WHITE);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBorder(new EmptyBorder(38, 38, 34, 38));
+        card.setBorder(new EmptyBorder(32, 30, 30, 30));
         card.setPreferredSize(new Dimension(430, 520));
+        card.setMinimumSize(new Dimension(360, 500));
 
         JLabel overline = new JLabel("WELCOME TO FIXIT");
         overline.setForeground(new Color(184, 130, 34));
@@ -148,13 +154,15 @@ public class ConnectFrame extends JFrame {
         overline.setHorizontalAlignment(SwingConstants.LEFT);
         overline.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel title = new JLabel("Let's get you connected.");
+        JLabel title = new JLabel("<html><div style='width:330px'>Let's get you connected.</div></html>");
+        title.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         title.setForeground(TEXT);
-        title.setFont(new Font("SansSerif", Font.BOLD, 23));
+        title.setFont(new Font("SansSerif", Font.BOLD, 22));
         title.setHorizontalAlignment(SwingConstants.LEFT);
         title.setAlignmentX(LEFT_ALIGNMENT);
 
         JLabel sub = new JLabel("<html><div style='width:340px'>Enter your display name and server details to open the store.</div></html>");
+        sub.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         sub.setForeground(MUTED);
         sub.setFont(new Font("SansSerif", Font.PLAIN, 11));
         sub.setHorizontalAlignment(SwingConstants.LEFT);
@@ -177,8 +185,10 @@ public class ConnectFrame extends JFrame {
         card.add(Box.createVerticalStrut(8));
 
         JPanel serverRow = new JPanel(new GridLayout(1, 2, 10, 0));
+        serverRow.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         serverRow.setOpaque(false);
         JPanel hostGroup = new JPanel();
+        hostGroup.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         hostGroup.setOpaque(false);
         hostGroup.setLayout(new BoxLayout(hostGroup, BoxLayout.Y_AXIS));
         hostGroup.add(smallLabel("HOST / IP ADDRESS"));
@@ -186,6 +196,7 @@ public class ConnectFrame extends JFrame {
         styleField(hostField, "127.0.0.1");
         hostGroup.add(hostField);
         JPanel portGroup = new JPanel();
+        portGroup.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         portGroup.setOpaque(false);
         portGroup.setLayout(new BoxLayout(portGroup, BoxLayout.Y_AXIS));
         portGroup.add(smallLabel("PORT"));
@@ -263,6 +274,7 @@ public class ConnectFrame extends JFrame {
     }
 
     private void styleField(JTextField field, String placeholder) {
+        field.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         field.setToolTipText(placeholder);
         field.setFont(new Font("SansSerif", Font.PLAIN, 12));
         field.setForeground(TEXT);
