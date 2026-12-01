@@ -175,3 +175,18 @@ Developed collaboratively at **King Saud University**.
 ## Academic context
 
 IT328 — Networking. The application is designed to demonstrate client-server communication, concurrent clients, and shared inventory synchronization.
+
+
+## Open FixIT as a desktop app (Mac)
+
+The repository now includes a one-click launcher entry point, `com.mycompany.fixit.FixITApp`.
+It starts the local TCP server and Part Passport HTTP viewer automatically, then opens the
+existing welcome screen. You no longer need to start `Server` in a separate terminal first.
+
+A self-contained macOS installer is built by GitHub Actions on pushes to `final-ui-polish`
+and on manual workflow runs. Open the repository's **Actions** tab, select **FixIT Build
+and Desktop App**, then download the **FixIT-macOS** artifact from the completed run.
+The DMG bundles a Java runtime; open it, drag FixIT to Applications, then launch FixIT.
+
+For development in an IDE, keep using `ConnectFrame` when connecting to a separately
+running server. Use `FixITApp` when you want the complete local, one-device experience.
