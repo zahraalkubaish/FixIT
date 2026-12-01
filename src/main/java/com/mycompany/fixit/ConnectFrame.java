@@ -132,13 +132,13 @@ public class ConnectFrame extends JFrame {
     private JComponent buildConnectionSide() {
         JPanel area = new JPanel(new GridBagLayout());
         area.setBackground(CANVAS);
-        area.setBorder(new EmptyBorder(36, 42, 36, 42));
+        area.setBorder(new EmptyBorder(28, 24, 28, 24));
 
         RoundedPanel card = new RoundedPanel();
         card.setBackground(Color.WHITE);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(38, 38, 34, 38));
-        card.setPreferredSize(new Dimension(430, 520));
+        card.setPreferredSize(new Dimension(400, 520));
 
         JLabel overline = new JLabel("WELCOME TO FIXIT");
         overline.setForeground(new Color(184, 130, 34));
