@@ -102,10 +102,9 @@ public final class ProductImages {
 
     private static String safeFileName(String imagePath) {
         if (imagePath == null) return null;
-        String name = imagePath.replace('\\', '/').trim();
-        int slash = name.lastIndexOf('/');
-        if (slash >= 0) name = name.substring(slash + 1);
-        if (name.isEmpty() || name.equals(".") || name.equals("..") || name.contains("..")) return null;
+        String name = imagePath.trim();
+        if (name.isEmpty() || name.contains("/") || name.contains("\\\\")
+                || name.equals(".") || name.equals("..") || name.contains("..")) return null;
         return name;
     }
 
