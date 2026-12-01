@@ -27,9 +27,9 @@ public class ClientHandler implements Runnable {
     private static final Map<String, CopyOnWriteArrayList<Order>> ordersByUser =
             new ConcurrentHashMap<>();
     private static final RepairTicketStore ticketStore =
-            new RepairTicketStore(Path.of("data", "repair-tickets.tsv"));
+            new RepairTicketStore(FixITDataDirectory.resolve("repair-tickets.tsv"));
     private static final PartPassportStore partPassportStore =
-            new PartPassportStore(Path.of("data"));
+            new PartPassportStore(FixITDataDirectory.directory());
 
     public volatile PrintWriter out;
     private BufferedReader in;
