@@ -33,6 +33,8 @@ public class ConnectFrame extends JFrame {
     public ConnectFrame() {
         super("FixIT | Welcome");
         buildInterface();
+        // Keep the welcome screen left-to-right even on systems using an RTL locale.
+        applyComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(940, 640));
         setSize(1080, 700);
@@ -138,21 +140,24 @@ public class ConnectFrame extends JFrame {
         card.setBackground(Color.WHITE);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(38, 38, 34, 38));
-        card.setPreferredSize(new Dimension(400, 520));
+        card.setPreferredSize(new Dimension(430, 520));
 
         JLabel overline = new JLabel("WELCOME TO FIXIT");
         overline.setForeground(new Color(184, 130, 34));
         overline.setFont(new Font("SansSerif", Font.BOLD, 9));
+        overline.setHorizontalAlignment(SwingConstants.LEFT);
         overline.setAlignmentX(LEFT_ALIGNMENT);
 
         JLabel title = new JLabel("Let's get you connected.");
         title.setForeground(TEXT);
-        title.setFont(new Font("SansSerif", Font.BOLD, 25));
+        title.setFont(new Font("SansSerif", Font.BOLD, 23));
+        title.setHorizontalAlignment(SwingConstants.LEFT);
         title.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel sub = new JLabel("<html><div style='width:320px'>Enter your display name and server details to open the store.</div></html>");
+        JLabel sub = new JLabel("<html><div style='width:340px'>Enter your display name and server details to open the store.</div></html>");
         sub.setForeground(MUTED);
         sub.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        sub.setHorizontalAlignment(SwingConstants.LEFT);
         sub.setAlignmentX(LEFT_ALIGNMENT);
 
         card.add(overline);
