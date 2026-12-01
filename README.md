@@ -1,9 +1,9 @@
 <div align="center">
-  <img src="src/main/resources/com/mycompany/fixit/images/fixit_logo_login.png" alt="FixIT logo" width="190">
+  <img src="src/main/resources/com/mycompany/fixit/images/fixit_logo_login.png" alt="FixIT logo" width="180">
 
   <h1>FixIT</h1>
-  <p><strong>Repair Tools & Computer Components Store</strong></p>
-  <p>A Java desktop storefront with a TCP client-server architecture and synchronized inventory.</p>
+  <p><strong>Smart Sockets. Seamless Support.</strong></p>
+  <p>A desktop repair-supply and support platform connecting computer components, repair tools, guided maintenance, and traceable part records.</p>
 
   <img src="https://img.shields.io/badge/Java-17%2B-orange" alt="Java 17 or later">
   <img src="https://img.shields.io/badge/GUI-Java%20Swing-blue" alt="Java Swing">
@@ -12,69 +12,100 @@
   <img src="https://github.com/zahraalkubaish/FixIT/actions/workflows/maven.yml/badge.svg" alt="Java CI">
 </div>
 
-## Overview
+---
 
-FixIT is a collaborative academic project developed at King Saud University for IT328. It provides a desktop shopping experience for computer parts, networking essentials, everyday accessories, and dedicated repair and maintenance tools. Multiple clients connect to a centralized Java server to browse a shared catalog, place orders, and receive stock updates.
+## About FixIT
 
-The project demonstrates Java Swing, TCP socket communication, multithreading, object-oriented design, and concurrent inventory operations.
+FixIT is a collaborative academic project developed at **King Saud University** for **IT328 – Networking**. It brings together a computer-parts and repair-tools storefront with practical repair guidance and a client-server system.
 
-## What it includes
+Users can explore products, prepare for common maintenance tasks, add recommended kits to a shopping cart, place and manage orders, submit repair-service requests, and inspect traceability information for tracked repair-part batches.
 
-- **Premium desktop experience:** redesigned welcome screen and storefront with a dark navy/gold brand system, editorial hero, searchable catalog, active category navigation, refined product cards, and subtle motion.
-- **Repair-tool catalog:** precision screwdriver kits, ESD protection, opening tools, multimeters, cable testers, crimping tools, thermal paste, and more.
-- **Part Passport:** batch-level source and quality labels, recorded test results, warranty duration, repair-to-batch links, audit events, and QR-accessible public passport pages.
-- **Live inventory:** stock levels are synchronized from the server and reflected in the storefront and cart.
-- **Shopping cart:** quantity-aware cart with stock validation, live cart count, non-blocking add-to-cart feedback, and order totals.
-- **Order history:** view previous orders and submit cancellation requests.
-- **Server connection:** configurable server host and port.
-- **Concurrent server:** bounded client-handler pool and shared inventory.
-- **Safer order processing:** server-side ownership checks, duplicate-line aggregation, and atomic cancellation/stock restoration.
-- **Automated tests:** core cart, inventory, and order behavior.
+At its core, FixIT demonstrates how a Java desktop application can communicate with a centralized server, coordinate multiple clients, and keep shared inventory operations synchronized.
 
-## Repair service requests
+## What makes FixIT different?
 
-Customers can now submit a repair request from the storefront using **Repair service**. Each request records the device model, issue summary, priority, creation time, and status. The server stores requests in `data/repair-tickets.tsv` and returns only the tickets associated with the display name registered on the current connection.
+FixIT connects the shopping experience with the repair process instead of treating them as separate tasks.
 
-The new additive TCP commands are:
-- `TICKET_CREATE:<encoded-device>|<encoded-issue>|<encoded-priority>`
-- `GET_TICKETS`
+- **Learn, then prepare:** Repair Guides explain selected maintenance workflows and connect each guide to a relevant kit of products already in the catalog.
+- **Trace parts by batch:** Part Passport records source classification, quality grade, warranty, test history, and repair links for tracked batches.
+- **Move from issue to service request:** Users can submit a repair request and review requests associated with their current demo display name.
+- **Shop through a live server connection:** Multiple desktop clients work with shared server-side inventory and receive stock updates.
 
-Ticket ownership is scoped to the active display-name session. Since the current connection flow does not verify account identity, this is a classroom/demo workflow rather than secure customer-account authorization.
+## Key features
 
-## FixIT Part Passport
+### 1. Product storefront
 
-Part Passport gives each tracked repair-part batch a separate record. Source type, quality grade, and test status are represented independently; an OEM label requires a recorded source-evidence reference, an aftermarket part is not labelled original, and an absent measurement remains unrecorded.
+- Browse computer parts, networking products, accessories, and repair tools.
+- Search the catalog and filter products by category.
+- View product cards with pricing, stock availability, and product imagery.
+- Add products to a cart with quantity and stock validation.
 
-The storefront's **Part Passport** action opens batch management. From there, the demo workflow can:
-- Create a batch with a product name, supplier, source type, quality tier, evidence reference, and warranty duration.
-- Record one result per test type as PASS, FAIL, or NOT_TESTED without inventing measured values, and inspect the recorded test history from the desktop UI.
-- Quarantine a batch with a reason; blocked batches cannot be installed.
-- Generate a random public passport code and a QR code.
-- Link an existing repair ticket owned by the connected demo username to the specific batch installed and record the post-installation test and warranty end date.
-- View linked repair records for the connected demo username's own repair tickets. Installation requires at least one PASS result and no FAIL results.
+### 2. Repair Tools
 
-### QR access and network limits
+A dedicated catalog category brings practical maintenance and troubleshooting equipment together, including:
 
-The server starts a small Java HTTP viewer on port **2356** by default. The QR points to `http://<server-lan-address>:2356/passport/<random-code>`. The Part Passport window lets the presenter set the server LAN address used in the QR. A phone must be on a network that can reach the server, and the server firewall must allow inbound TCP traffic on port 2356.
+- Precision screwdriver kits and opening tools
+- Anti-static wrist straps and ESD repair mats
+- Magnetic parts trays
+- Digital multimeters
+- RJ45 crimping tools and network cable testers
+- Thermal paste and compressed-air dusters
 
-This is a **LAN demonstration endpoint**, not a hosted public website. Do not expose it directly to the public internet. The public page contains batch and test details only; it does not publish customer identity, repair-ticket IDs, supplier names, raw source-evidence references, or private repair notes. A source-evidence reference is shown only as recorded / not provided. The current display-name connection is not verified authentication, so the batch-management controls are an academic-demo workflow, not production-grade role authorization.
+### 3. Repair Guides & recommended kits
 
-Batch quarantine reasons, test events, and repair links are included in the append-style audit history. Duplicate test types per batch are rejected, and duplicate links for the same batch and repair ticket are prevented. Repair-ticket linking and private repair-history retrieval are scoped to the connected demo username's own tickets. This username is still only a display-name identity, not secure authentication.
+The Repair Guides section provides practical, step-by-step preparation for selected tasks. Each guide includes:
 
-Batch and passport records are persisted in `data/part-batches.tsv`, `data/part-passports.tsv`, `data/part-tests.tsv`, `data/part-repairs.tsv`, and `data/part-passport-audit.tsv`. Existing product-level inventory remains unchanged in this MVP; batch allocation for retail orders is not yet implemented.
+- A difficulty level and estimated duration
+- A short explanation and ordered steps
+- A task-specific safety note
+- A recommended kit linked to products in the FixIT inventory
+- An **Add recommended kit to cart** action that adds available matching items directly to the user's cart
 
-## Technology
+Current guide topics include SSD upgrades, cooling and airflow maintenance, Ethernet cable preparation and testing, and basic external power checks.
 
-| Area | Technology |
-| --- | --- |
-| Language | Java 17+ |
-| Desktop UI | Java Swing |
-| Networking | TCP sockets |
-| Concurrency | Java concurrency utilities |
-| Build | Apache Maven |
-| Tests | JUnit Jupiter |
+### 4. Part Passport — batch traceability
 
-## Architecture
+Part Passport gives each tracked repair-part batch its own record, separate from the general retail product listing.
+
+- Create a batch with a batch code, product name, supplier, source type, quality grade, evidence reference, and warranty duration.
+- Record test criteria, optional measured values, results, and notes.
+- Review a batch's recorded test history.
+- Block or quarantine a batch with a recorded reason.
+- Generate a random passport code and QR code for the batch.
+- Link an eligible repair ticket to a batch and record a post-installation test.
+- Review repair links associated with the connected demo display name.
+
+Installation is guarded by recorded test outcomes: a batch needs at least one **PASS** result and must have no **FAIL** results. Blocked batches cannot be installed.
+
+#### QR passport viewer
+
+The server can publish a limited Part Passport page over a small HTTP endpoint on port **2356** by default. The QR code opens the batch's passport page from a phone or browser on a network that can reach the server.
+
+The page is designed to show batch and test information without publishing customer identity, repair-ticket IDs, supplier names, raw source-evidence references, or private repair notes. This is a **local-network demonstration feature**, not a publicly hosted website. Do not expose the endpoint directly to the public internet.
+
+### 5. Repair Service
+
+- Submit a request with the device model, issue description, and priority.
+- View repair requests associated with the current demo display name.
+- Track the request information returned by the server.
+
+### 6. Cart and order management
+
+- Add items and adjust quantities.
+- Validate requested quantities against available stock.
+- Review order totals before submission.
+- View order history and submit cancellation requests.
+- Restore inventory when an eligible cancellation is processed.
+
+### 7. Client-server networking
+
+- TCP socket communication between desktop clients and the server.
+- Multiple concurrent client connections handled by a bounded thread pool.
+- Shared server-side inventory.
+- Stock updates broadcast to connected clients.
+- Server-side checks for order ownership and inventory operations.
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -83,15 +114,31 @@ flowchart LR
     S --> P[Bounded Client Pool]
     P --> H[Client Handlers]
     H --> I[Shared Inventory]
-    H --> O[In-memory Order History]
-    I --> U[Stock Broadcasts]
+    H --> O[Order Processing]
+    H --> R[Repair Requests]
+    H --> PP[Part Passport Store]
+    I --> U[Stock Updates]
     U --> A
     U --> B
+    PP --> W[HTTP QR Passport Viewer]
 ```
 
-The server listens on TCP port **2355** by default. Clients register a display username, then use the line-based protocol to request stock, place orders, cancel orders, and retrieve order history.
+The desktop application communicates with the FixIT server over TCP. The server accepts client connections, processes requests, coordinates shared inventory and order operations, and manages repair and Part Passport workflows. A separate HTTP viewer serves the limited QR passport page.
 
-## Run locally
+## Technology stack
+
+| Area | Technology |
+| --- | --- |
+| Programming language | Java 17+ |
+| Desktop interface | Java Swing |
+| Client-server communication | TCP sockets |
+| QR code generation | ZXing |
+| HTTP passport viewer | Java built-in HTTP server |
+| Concurrency | Java concurrency utilities |
+| Build and dependency management | Apache Maven |
+| Automated tests | JUnit Jupiter |
+
+## Run the project locally
 
 ### Requirements
 
@@ -99,68 +146,94 @@ The server listens on TCP port **2355** by default. Clients register a display u
 - Apache Maven 3.9+
 - An IDE such as IntelliJ IDEA, Eclipse, or Apache NetBeans (optional)
 
-### Build and test
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/zahraalkubaish/FixIT.git
+cd FixIT
+```
+
+### 2. Build and run tests
 
 ```bash
 mvn clean verify
 ```
 
-### Start the server
+### 3. Start the server
 
 ```bash
 mvn -Dexec.mainClass=com.mycompany.fixit.Server exec:java
 ```
 
-Alternatively, run `com.mycompany.fixit.Server` from your IDE.
+The server listens on TCP port **2355** by default. The Part Passport HTTP viewer uses port **2356** by default.
 
-### Start a desktop client
+### 4. Start a desktop client
+
+In a second terminal:
 
 ```bash
 mvn -Dexec.mainClass=com.mycompany.fixit.ConnectFrame exec:java
 ```
 
-Alternatively, run `com.mycompany.fixit.ConnectFrame` from your IDE.
-
-The client defaults to `127.0.0.1:2355`. To connect to a server on another machine, set the host and port in the connection screen, or use:
+The client connects to `127.0.0.1:2355` by default. To connect to a server on another machine, set the host and port on the connection screen, or pass:
 
 ```bash
-mvn -Dfixit.server.host=192.168.1.10 -Dfixit.server.port=2355 \
+mvn -Dfixit.server.host=192.168.1.10 -Dfixit.server.port=2355 \\
     -Dexec.mainClass=com.mycompany.fixit.ConnectFrame exec:java
 ```
 
-Replace the example address with the server machine's LAN IP. Ensure the server machine's firewall permits inbound TCP traffic on the configured port.
+Replace the example address with the server computer's LAN IP and allow the required ports through its firewall.
+
+### Optional: one-click local launcher
+
+The repository also includes `com.mycompany.fixit.FixITApp`, which starts the local server and then opens the desktop connection screen against localhost. Run it from your IDE or use:
+
+```bash
+mvn -Dexec.mainClass=com.mycompany.fixit.FixITApp exec:java
+```
 
 ## Repository structure
 
 ```text
 FixIT/
-├── src/main/java/com/mycompany/fixit/
-│   ├── Server.java
-│   ├── ClientHandler.java
-│   ├── ProfessionalBrowseFrame.java
-│   ├── ConnectFrame.java
-│   ├── Inventory.java
-│   ├── Item.java
-│   ├── Order.java
-│   ├── Cart.java
-│   ├── CartFrame.java
-│   └── OrderHistoryFrame.java
-├── src/main/resources/       # Logo and product images
-├── src/test/java/            # Automated unit tests
-├── docs/TECHNICAL_AUDIT.md   # Review findings and upgrade roadmap
-├── .github/workflows/        # Maven CI
+├── src/
+│   ├── main/
+│   │   ├── java/com/mycompany/fixit/
+│   │   │   ├── Server.java
+│   │   │   ├── ClientHandler.java
+│   │   │   ├── ConnectFrame.java
+│   │   │   ├── ProfessionalBrowseFrame.java
+│   │   │   ├── RepairGuidesFrame.java
+│   │   │   ├── RepairGuideCatalog.java
+│   │   │   ├── PartPassportFrame.java
+│   │   │   ├── PartPassportHttpServer.java
+│   │   │   ├── Cart.java
+│   │   │   ├── Order.java
+│   │   │   └── Inventory.java
+│   │   └── resources/
+│   │       └── com/mycompany/fixit/images/
+│   └── test/
+├── docs/
+│   └── TECHNICAL_AUDIT.md
+├── .github/
+│   └── workflows/
 └── pom.xml
 ```
 
-## Demo catalog data
+## Project scope & important limitations
 
-The product names, prices, and stock quantities seeded in the current inventory are demonstration data, not verified supplier quotes or live stock. Replace them with approved catalog data before any real sales use. Existing product images are reused where available; newly added repair-tool samples use category fallback artwork until product-specific images are supplied.
+FixIT is an **educational prototype**, not a production commerce or repair platform.
 
-## Security and project scope
+- The current connection flow uses a display name; it does not provide verified account authentication.
+- Repair-request ownership and some repair-history access are scoped to that demo display name, which is not a secure identity.
+- Inventory and order history are held in memory and reset when the server stops.
+- Part Passport batch records are persisted locally by the application, but this does not make the overall system a production-grade transactional platform.
+- The TCP protocol is not encrypted.
+- The QR passport viewer is intended for a trusted local-network demonstration only.
+- Catalog prices and stock quantities are sample data, not live supplier quotes or guaranteed availability.
+- The application does not process real payments.
 
-FixIT is an educational prototype, not a production commerce platform. The current connection flow uses a display username rather than verified account credentials. Inventory and order history are held in memory and reset when the server stops. The TCP protocol is not encrypted, and there is no production payment processing or administrator identity system.
-
-Do not expose the server to the public internet or use real customer credentials or payment data. Production use would require authenticated accounts, encrypted transport, persistent transactional storage, role-based administration, operational monitoring, and a security review.
+Production use would require authenticated accounts, encrypted transport, persistent transactional storage, stronger authorization, operational monitoring, and a full security review. Do not use real customer credentials or payment information.
 
 ## Project team
 
@@ -174,19 +247,7 @@ Developed collaboratively at **King Saud University**.
 
 ## Academic context
 
-IT328 — Networking. The application is designed to demonstrate client-server communication, concurrent clients, and shared inventory synchronization.
+**Course:** IT328 — Networking  
+**Institution:** King Saud University
 
-
-## Open FixIT as a desktop app (Mac)
-
-The repository now includes a one-click launcher entry point, `com.mycompany.fixit.FixITApp`.
-It starts the local TCP server and Part Passport HTTP viewer automatically, then opens the
-existing welcome screen. You no longer need to start `Server` in a separate terminal first.
-
-A self-contained macOS installer is built by GitHub Actions on pushes to `final-ui-polish`
-and on manual workflow runs. Open the repository's **Actions** tab, select **FixIT Build
-and Desktop App**, then download the **FixIT-macOS** artifact from the completed run.
-The DMG bundles a Java runtime; open it, drag FixIT to Applications, then launch FixIT.
-
-For development in an IDE, keep using `ConnectFrame` when connecting to a separately
-running server. Use `FixITApp` when you want the complete local, one-device experience.
+The project demonstrates desktop application development, TCP client-server communication, concurrent connections, shared inventory synchronization, and integrated repair-support workflows.
