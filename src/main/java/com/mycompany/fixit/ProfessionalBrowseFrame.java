@@ -495,15 +495,36 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
         image.setHorizontalAlignment(SwingConstants.CENTER);
         java.net.URL imageUrl = getClass().getResource(
                 "/com/mycompany/fixit/images/" + item.getImagePath());
+
+        // Also support running the project directly from an IDE source checkout.
+        // In that case Maven resources may not yet have been copied to target/classes.
+        if (imageUrl == null) {
+            java.io.File sourceImage = new java.io.File(
+                    "src/main/resources/com/mycompany/fixit/images/" + item.getImagePath());
+            if (!sourceImage.isFile()) {
+                sourceImage = new java.io.File("images/" + item.getImagePath());
+            }
+            if (sourceImage.isFile()) {
+                try { imageUrl = sourceImage.toURI().toURL(); }
+                catch (java.net.MalformedURLException ignored) { }
+            }
+        }
+
         if (imageUrl != null) {
             ImageIcon source = new ImageIcon(imageUrl);
             Image original = source.getImage();
-            double fit = Math.min(136.0 / original.getWidth(null), 112.0 / original.getHeight(null));
-            int imageWidth = Math.max(1, (int) Math.round(original.getWidth(null) * fit));
-            int imageHeight = Math.max(1, (int) Math.round(original.getHeight(null) * fit));
-            Image scaled = original.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
-            image.setIcon(new ImageIcon(scaled));
-            image.setToolTipText(item.getName());
+            int originalWidth = source.getIconWidth();
+            int originalHeight = source.getIconHeight();
+            if (originalWidth > 0 && originalHeight > 0) {
+                double fit = Math.min(136.0 / originalWidth, 112.0 / originalHeight);
+                int imageWidth = Math.max(1, (int) Math.round(originalWidth * fit));
+                int imageHeight = Math.max(1, (int) Math.round(originalHeight * fit));
+                Image scaled = original.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
+                image.setIcon(new ImageIcon(scaled));
+                image.setToolTipText(item.getName());
+            } else {
+                image.setIcon(new CategoryArtwork(item.getCategory(), item.getName()));
+            }
         } else {
             image.setIcon(new CategoryArtwork(item.getCategory(), item.getName()));
         }
