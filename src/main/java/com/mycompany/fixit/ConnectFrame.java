@@ -136,47 +136,32 @@ public class ConnectFrame extends JFrame {
 
     private JComponent buildConnectionSide() {
         JPanel area = new JPanel(new GridBagLayout());
-        area.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         area.setBackground(CANVAS);
         area.setBorder(new EmptyBorder(28, 24, 28, 24));
 
         RoundedPanel card = new RoundedPanel();
-        card.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         card.setBackground(Color.WHITE);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        // 430px outer card - 60px horizontal padding = 370px usable form width.
         card.setBorder(new EmptyBorder(38, 38, 34, 38));
         card.setPreferredSize(new Dimension(430, 520));
-        card.setMinimumSize(new Dimension(360, 500));
 
-        JLabel overline = new JLabel("WELCOME TO FIXIT");
+        JLabel overline = new JLabel("WELCOME TO FIXIT", SwingConstants.CENTER);
         overline.setForeground(new Color(184, 130, 34));
         overline.setFont(new Font("SansSerif", Font.BOLD, 9));
         overline.setHorizontalAlignment(SwingConstants.CENTER);
-        overline.setAlignmentX(CENTER_ALIGNMENT);
-        overline.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
+        overline.setAlignmentX(LEFT_ALIGNMENT);
 
-        // Keep the heading as plain text so Swing does not clip its HTML view.
         JLabel title = new JLabel("Let's get you connected.", SwingConstants.CENTER);
-        title.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         title.setForeground(TEXT);
-        title.setFont(new Font("SansSerif", Font.BOLD, 22));
+        title.setFont(new Font("SansSerif", Font.BOLD, 23));
         title.setHorizontalAlignment(SwingConstants.CENTER);
-        title.setAlignmentX(CENTER_ALIGNMENT);
-        title.setPreferredSize(new Dimension(370, 46));
-        title.setMinimumSize(new Dimension(370, 46));
-        title.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        title.setAlignmentX(LEFT_ALIGNMENT);
 
-        // Give the two-line instruction enough vertical room to render in full.
         JLabel sub = new JLabel("<html><div style='text-align:center'>Enter your display name<br>and server details to open the store.</div></html>");
-        sub.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         sub.setForeground(MUTED);
-        sub.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        sub.setFont(new Font("SansSerif", Font.PLAIN, 11));
         sub.setHorizontalAlignment(SwingConstants.CENTER);
-        sub.setAlignmentX(CENTER_ALIGNMENT);
-        sub.setPreferredSize(new Dimension(370, 50));
-        sub.setMinimumSize(new Dimension(370, 50));
-        sub.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
+        sub.setAlignmentX(LEFT_ALIGNMENT);
 
         card.add(overline);
         card.add(Box.createVerticalStrut(10));
