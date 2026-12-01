@@ -156,7 +156,7 @@ public class ConnectFrame extends JFrame {
         overline.setAlignmentX(CENTER_ALIGNMENT);
         overline.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
 
-        JLabel title = new JLabel("Let's get you connected.", SwingConstants.CENTER);
+        JLabel title = new JLabel("<html><div style='width:360px; text-align:center'>Let's get you connected.</div></html>", SwingConstants.CENTER);
         title.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         title.setForeground(TEXT);
         title.setFont(new Font("SansSerif", Font.BOLD, 24));
@@ -165,7 +165,7 @@ public class ConnectFrame extends JFrame {
         title.setPreferredSize(new Dimension(370, 38));
         title.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
 
-        JLabel sub = new JLabel("<html><div style='width:350px; text-align:center'>Enter your display name and server details<br>to open the store.</div></html>");
+        JLabel sub = new JLabel("<html><div style='width:360px; text-align:center'>Enter your display name<br>and server details to open the store.</div></html>");
         sub.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         sub.setForeground(MUTED);
         sub.setFont(new Font("SansSerif", Font.PLAIN, 12));
