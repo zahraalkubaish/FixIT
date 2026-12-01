@@ -27,7 +27,7 @@ public class Server {
             new ArrayBlockingQueue<>(QUEUED_CONNECTIONS),
             runnable -> {
                 Thread thread = new Thread(runnable, "fixit-client-handler");
-                thread.setDaemon(false);
+                thread.setDaemon(true);
                 return thread;
             },
             new ThreadPoolExecutor.AbortPolicy()

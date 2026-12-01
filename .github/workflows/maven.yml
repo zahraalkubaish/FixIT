@@ -1,13 +1,17 @@
-name: Java CI
+name: FixIT Build and Desktop App
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "final-ui-polish"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -20,3 +24,49 @@ jobs:
           cache: maven
       - name: Build and test
         run: mvn --batch-mode --no-transfer-progress clean verify
+
+  mac-desktop-app:
+    runs-on: macos-latest
+    steps:
+      - name: Check out source branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Install image processing dependency
+        run: python3 -m venv .venv && .venv/bin/pip install Pillow
+      - name: Download real repair-tool product photos
+        run: .venv/bin/python scripts/download_product_photos.py
+      - name: Commit downloaded product photos to this branch
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/main/resources/com/mycompany/fixit/images/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Add real repair-tool product photos"
+            git push origin "HEAD:${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          fi
+      - name: Package self-contained Mac app
+        run: |
+          mvn --batch-mode --no-transfer-progress clean package -DskipTests
+          jpackage \
+            --type dmg \
+            --name FixIT \
+            --app-version 1.0.0 \
+            --vendor "FixIT" \
+            --input target \
+            --main-jar FixIT.jar \
+            --main-class com.mycompany.fixit.FixITApp \
+            --dest dist
+      - name: Upload Mac installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: FixIT-macOS
+          path: dist/FixIT-1.0.0.dmg
+          if-no-files-found: error
