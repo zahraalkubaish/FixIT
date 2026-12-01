@@ -511,6 +511,7 @@ public class ProfessionalBrowseFrame extends JFrame implements Cart.CartListener
 
         JLabel name = new JLabel("<html><div style='width:190px;text-align:center'>" + escapeHtml(item.getName()) + "</div></html>");
         name.setHorizontalAlignment(SwingConstants.CENTER);
+        name.setAlignmentX(Component.CENTER_ALIGNMENT);
         name.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
         name.setForeground(TEXT);
         name.setFont(new Font("SansSerif", Font.BOLD, 14));
